@@ -1,0 +1,150 @@
+{
+  "licence": "CC0-1.0",
+  "programme_id": "eu-deeptech-seed",
+  "name": "EU DeepTech Seed Grant (synthetic)",
+  "source_url": "https://example.org/eu-deeptech/rules",
+  "fetched_at_utc": "2026-12-15T09:00:00+00:00",
+  "deadline_raw": "15 January 2027 17:00 Europe/Paris",
+  "timezone": "Europe/Paris",
+  "raw_text": "The EU DeepTech Seed Grant supports deep-technology ventures with a hardware or scientific core. Applications close on 15 January 2027 at 17:00 Europe/Paris and late submissions are not reviewed. Each application must include a technical annex describing the core technology and its readiness level. Applicants must be incorporated legal entities registered in an EU Member State or Horizon Europe associated country with a minimum 12-month operating history. The consortium must include at least one research organisation or university partner. Applicants must describe a credible path to a first paying customer within 24 months. A detailed budget must be submitted using the Horizon Europe cost categories. Teams should demonstrate prior grant funding or a signed pilot with an industrial partner. All intellectual property must be owned or exclusively licensed by the applicant entity. Applicants must comply with the GDPR and the Horizon Europe data management plan template. A signed declaration of no conflict of interest must accompany the application. The project must include a gender and ethics self-assessment.",
+  "expected_worked_profile_overrides": {
+    "name": "Faris",
+    "age": 20,
+    "country": "Egypt",
+    "entity_type": "unincorporated",
+    "enrolled_student": true,
+    "team_size": 2,
+    "hours_available": 10.5,
+    "monthly_budget": 0.0
+  },
+  "expected_as_of_utc": "2026-12-18T12:00:00+00:00",
+  "rubric_inputs": {
+    "v_noncash": 90.0,
+    "a_theme": 70.0,
+    "hours_required": 30.0,
+    "u_odds": 20.0
+  },
+  "expected_extraction": {
+    "requirements": [
+      {
+        "id": "G-01",
+        "text": "Technical annex with readiness level",
+        "quote_id": "R-03",
+        "verbatim_quote": "must include a technical annex describing the core technology",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "VERIFIED",
+        "note": "Annex drafted",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "G-02",
+        "text": "Path to first paying customer",
+        "quote_id": "R-06",
+        "verbatim_quote": "credible path to a first paying customer within 24 months",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "No signed pilot yet",
+        "hours_to_fix": 4.0
+      },
+      {
+        "id": "G-03",
+        "text": "Horizon Europe cost categories",
+        "quote_id": "R-07",
+        "verbatim_quote": "must be submitted using the Horizon Europe cost categories",
+        "kind": "general",
+        "weight": 2,
+        "evidence": "MISSING",
+        "note": "Budget not started",
+        "hours_to_fix": 6.0
+      },
+      {
+        "id": "G-04",
+        "text": "Prior grant or industrial pilot",
+        "quote_id": "R-08",
+        "verbatim_quote": "should demonstrate prior grant funding or a signed pilot",
+        "kind": "general",
+        "weight": 2,
+        "evidence": "MISSING",
+        "note": "None",
+        "hours_to_fix": 8.0
+      },
+      {
+        "id": "L-01",
+        "text": "IP owned or exclusively licensed",
+        "quote_id": "R-09",
+        "verbatim_quote": "All intellectual property must be owned or exclusively licensed",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "UNCLEAR",
+        "note": "No entity to hold IP",
+        "hours_to_fix": 5.0
+      },
+      {
+        "id": "L-02",
+        "text": "GDPR and data management plan",
+        "quote_id": "R-10",
+        "verbatim_quote": "must comply with the GDPR and the Horizon Europe data management plan",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Draft DMP only",
+        "hours_to_fix": 3.0
+      },
+      {
+        "id": "L-03",
+        "text": "Conflict-of-interest declaration",
+        "quote_id": "R-11",
+        "verbatim_quote": "signed declaration of no conflict of interest",
+        "kind": "legal",
+        "weight": 1,
+        "evidence": "VERIFIED",
+        "note": "Signed",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "L-04",
+        "text": "Gender and ethics self-assessment",
+        "quote_id": "R-12",
+        "verbatim_quote": "must include a gender and ethics self-assessment",
+        "kind": "legal",
+        "weight": 2,
+        "evidence": "MISSING",
+        "note": "Not written",
+        "hours_to_fix": 2.0
+      }
+    ],
+    "hard_rules": [
+      {
+        "id": "H-01",
+        "text": "Applicants must be incorporated legal entities registered in an EU Member State or Horizon Europe associated country with a minimum 12-month operating history.",
+        "quote_id": "R-04",
+        "verbatim_quote": "Applicants must be incorporated legal entities registered in an EU Member State or Horizon Europe associated country with a minimum 12-month operating history",
+        "satisfied": false,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-02",
+        "text": "Applications close on 15 January 2027 at 17:00 Europe/Paris and late submissions are not reviewed.",
+        "quote_id": "R-02",
+        "verbatim_quote": "Applications close on 15 January 2027 at 17:00 Europe/Paris",
+        "satisfied": false,
+        "unclear_reason": "OPEN_BLOCKERS"
+      },
+      {
+        "id": "H-03",
+        "text": "The consortium must include at least one research organisation or university partner.",
+        "quote_id": "R-05",
+        "verbatim_quote": "The consortium must include at least one research organisation or university partner",
+        "satisfied": true,
+        "unclear_reason": ""
+      }
+    ]
+  },
+  "expected_scores": {
+    "E": "FAIL",
+    "F_prog": 0.0,
+    "failing_rule": "R-04"
+  }
+}

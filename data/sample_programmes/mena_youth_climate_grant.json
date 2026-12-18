@@ -1,0 +1,114 @@
+{
+  "licence": "CC0-1.0",
+  "programme_id": "mena-youth-climate",
+  "name": "MENA Youth Climate Grant (synthetic)",
+  "source_url": "https://example.org/mena-youth-climate/rules",
+  "fetched_at_utc": "2026-12-16T08:00:00+00:00",
+  "deadline_raw": "28 February 2027 17:00 Africa/Cairo",
+  "timezone": "Africa/Cairo",
+  "raw_text": "The MENA Youth Climate Grant funds climate-adaptation projects led by young people in the MENA region. Applications close on 28 February 2027 at 17:00 Africa/Cairo. Team may include registered entities or individuals. A travel fee may apply for the in-person bootcamp in Cairo. Applicants must be between 18 and 30 years old on the closing date. Projects must address water, food or energy resilience in a MENA country. Applicants should describe how the solution is adapted to local climate conditions. A budget in EGP must be submitted with local supplier quotes. Teams should show community engagement or a local partner letter. All personal data must be handled under the applicable national data-protection law.",
+  "expected_worked_profile_overrides": {
+    "name": "Faris",
+    "age": 20,
+    "country": "Egypt",
+    "entity_type": "unincorporated",
+    "enrolled_student": true,
+    "team_size": 2,
+    "hours_available": 10.5,
+    "monthly_budget": 0.0
+  },
+  "expected_as_of_utc": "2026-12-18T12:00:00+00:00",
+  "rubric_inputs": {
+    "v_noncash": 70.0,
+    "a_theme": 80.0,
+    "hours_required": 8.0,
+    "u_odds": 50.0
+  },
+  "expected_extraction": {
+    "requirements": [
+      {
+        "id": "G-01",
+        "text": "Local climate adaptation",
+        "quote_id": "R-07",
+        "verbatim_quote": "describe how the solution is adapted to local climate conditions",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Narrative drafted",
+        "hours_to_fix": 2.0
+      },
+      {
+        "id": "G-02",
+        "text": "EGP budget with local quotes",
+        "quote_id": "R-08",
+        "verbatim_quote": "A budget in EGP must be submitted with local supplier quotes",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "MISSING",
+        "note": "No quotes yet",
+        "hours_to_fix": 4.0
+      },
+      {
+        "id": "G-03",
+        "text": "Community engagement evidence",
+        "quote_id": "R-09",
+        "verbatim_quote": "should show community engagement or a local partner letter",
+        "kind": "general",
+        "weight": 2,
+        "evidence": "UNCLEAR",
+        "note": "Partner letter promised, not received",
+        "hours_to_fix": 2.0
+      },
+      {
+        "id": "L-01",
+        "text": "National data-protection law",
+        "quote_id": "R-10",
+        "verbatim_quote": "must be handled under the applicable national data-protection law",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Policy covers GDPR only",
+        "hours_to_fix": 2.0
+      }
+    ],
+    "hard_rules": [
+      {
+        "id": "H-01",
+        "text": "Team may include registered entities or individuals.",
+        "quote_id": "R-03",
+        "verbatim_quote": "Team may include registered entities or individuals",
+        "satisfied": null,
+        "unclear_reason": "AMBIGUOUS_RULE_TEXT: contains 'may'"
+      },
+      {
+        "id": "H-02",
+        "text": "A travel fee may apply for the in-person bootcamp in Cairo.",
+        "quote_id": "R-04",
+        "verbatim_quote": "A travel fee may apply for the in-person bootcamp in Cairo",
+        "satisfied": null,
+        "unclear_reason": "AMBIGUOUS_RULE_TEXT: contains 'may'"
+      },
+      {
+        "id": "H-03",
+        "text": "Applications close on 28 February 2027 at 17:00 Africa/Cairo.",
+        "quote_id": "R-02",
+        "verbatim_quote": "Applications close on 28 February 2027 at 17:00 Africa/Cairo",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-04",
+        "text": "Applicants must be between 18 and 30 years old on the closing date.",
+        "quote_id": "R-05",
+        "verbatim_quote": "Applicants must be between 18 and 30 years old on the closing date",
+        "satisfied": true,
+        "unclear_reason": ""
+      }
+    ]
+  },
+  "expected_scores": {
+    "E": "CONDITIONAL",
+    "ambiguous_rule_count": 2,
+    "band": "AMBIGUOUS"
+  }
+}

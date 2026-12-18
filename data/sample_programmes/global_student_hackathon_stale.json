@@ -1,0 +1,95 @@
+{
+  "licence": "CC0-1.0",
+  "programme_id": "global-student-hackathon-stale",
+  "name": "Global Student Hackathon 2026 (expired, stale snapshot)",
+  "source_url": "https://example.org/global-student-hackathon/rules",
+  "fetched_at_utc": "2026-12-04T09:00:00+00:00",
+  "deadline_raw": "30 November 2026 23:59 UTC",
+  "timezone": "UTC",
+  "raw_text": "The Global Student Hackathon 2026 awards prizes to student teams building civic technology. Applications closed on 30 November 2026 at 23:59 UTC. Applicants must be enrolled students at the time of submission. Projects must be submitted as a public repository with a working demo link. Teams should include at most five members. All personal data must be handled in line with GDPR.",
+  "expected_worked_profile_overrides": {
+    "name": "Faris",
+    "age": 20,
+    "country": "Egypt",
+    "entity_type": "unincorporated",
+    "enrolled_student": true,
+    "team_size": 2,
+    "hours_available": 10.5,
+    "monthly_budget": 0.0
+  },
+  "expected_as_of_utc": "2026-12-18T12:00:00+00:00",
+  "rubric_inputs": {
+    "v_noncash": 50.0,
+    "a_theme": 60.0,
+    "hours_required": 6.0,
+    "u_odds": 30.0
+  },
+  "expected_extraction": {
+    "requirements": [
+      {
+        "id": "G-01",
+        "text": "Public repository with demo",
+        "quote_id": "R-04",
+        "verbatim_quote": "must be submitted as a public repository with a working demo link",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "VERIFIED",
+        "note": "Repo public",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "G-02",
+        "text": "Team of at most five",
+        "quote_id": "R-05",
+        "verbatim_quote": "Teams should include at most five members",
+        "kind": "general",
+        "weight": 2,
+        "evidence": "VERIFIED",
+        "note": "Two members",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "L-01",
+        "text": "GDPR handling",
+        "quote_id": "R-06",
+        "verbatim_quote": "All personal data must be handled in line with GDPR",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "No retention policy",
+        "hours_to_fix": 1.0
+      }
+    ],
+    "hard_rules": [
+      {
+        "id": "H-01",
+        "text": "Applications closed on 30 November 2026 at 23:59 UTC.",
+        "quote_id": "R-02",
+        "verbatim_quote": "Applications closed on 30 November 2026 at 23:59 UTC",
+        "satisfied": false,
+        "unclear_reason": "DEADLINE_PASSED"
+      },
+      {
+        "id": "H-02",
+        "text": "Applicants must be enrolled students at the time of submission.",
+        "quote_id": "R-03",
+        "verbatim_quote": "Applicants must be enrolled students at the time of submission",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-03",
+        "text": "Teams should include at most five members.",
+        "quote_id": "R-05",
+        "verbatim_quote": "Teams should include at most five members",
+        "satisfied": null,
+        "unclear_reason": "NO_CHECKER"
+      }
+    ]
+  },
+  "expected_scores": {
+    "E": "FAIL",
+    "F_prog": 0.0,
+    "stale": true
+  }
+}

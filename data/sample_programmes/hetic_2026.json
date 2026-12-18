@@ -1,0 +1,180 @@
+{
+  "licence": "CC0-1.0",
+  "programme_id": "hetic-2026",
+  "name": "HETIC 2026 Student Innovation Prize",
+  "source_url": "https://example.org/hetic-2026/rules",
+  "fetched_at_utc": "2026-12-18T12:00:00+00:00",
+  "deadline_raw": "18 December 2026 17:00 Europe/Paris",
+  "timezone": "Europe/Paris",
+  "raw_text": "Applicants must be enrolled students at an accredited higher-education institution in the 2026-2027 academic year. Each team must have at least two and at most four members, all of whom are currently enrolled. Applications must be submitted through the HETIC portal before the deadline of 18 December 2026 at 17:00 Europe/Paris. Projects must not be incorporated companies, because the prize targets pre-incorporation student teams. Applicants must be at least 18 years old on the submission date. The team should demonstrate a working prototype rather than a slide deck. Applicants must describe the problem, the target user and the measurable outcome of the project. A budget of up to 10,000 EUR must be justified line by line with supplier quotes. Teams are encouraged to show early traction such as pilot users, letters of intent or waitlist signups. Applicants should explain how the project will continue after the programme ends, including any hiring plan. All personal data must be processed in line with GDPR, including a lawful basis and a retention period. The team must own or hold a written licence for every piece of third-party code and content used. Each applicant must accept the programme terms of participation and the liability waiver before submission. Insurance covering on-site activities must be in place for the demo day.",
+  "expected_worked_profile_overrides": {
+    "name": "Faris",
+    "age": 20,
+    "country": "Egypt",
+    "entity_type": "unincorporated",
+    "enrolled_student": true,
+    "team_size": 2,
+    "hours_available": 10.5,
+    "monthly_budget": 0.0
+  },
+  "expected_as_of_utc": "2026-12-18T12:00:00+00:00",
+  "rubric_inputs": {
+    "v_noncash": 85.0,
+    "a_theme": 85.0,
+    "hours_required": 10.0,
+    "u_odds": 60.0
+  },
+  "expected_extraction": {
+    "requirements": [
+      {
+        "id": "G-01",
+        "text": "Working prototype, not a deck",
+        "quote_id": "R-06",
+        "verbatim_quote": "should demonstrate a working prototype rather than a slide deck",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "VERIFIED",
+        "note": "Prototype repo attached",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "G-02",
+        "text": "Problem, user and measurable outcome",
+        "quote_id": "R-07",
+        "verbatim_quote": "Applicants must describe the problem, the target user and the measurable outcome",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Outcome metrics still vague",
+        "hours_to_fix": 2.0
+      },
+      {
+        "id": "G-03",
+        "text": "Line-item budget with supplier quotes",
+        "quote_id": "R-08",
+        "verbatim_quote": "must be justified line by line with supplier quotes",
+        "kind": "general",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Two quotes missing",
+        "hours_to_fix": 3.0
+      },
+      {
+        "id": "G-04",
+        "text": "Early traction evidence",
+        "quote_id": "R-09",
+        "verbatim_quote": "Teams are encouraged to show early traction such as pilot users",
+        "kind": "general",
+        "weight": 2,
+        "evidence": "UNCLEAR",
+        "note": "Waitlist numbers not exported",
+        "hours_to_fix": 1.5
+      },
+      {
+        "id": "G-05",
+        "text": "Post-programme continuation and hiring plan",
+        "quote_id": "R-10",
+        "verbatim_quote": "Applicants should explain how the project will continue after the programme ends",
+        "kind": "general",
+        "weight": 1,
+        "evidence": "MISSING",
+        "note": "Nothing written yet",
+        "hours_to_fix": 1.0
+      },
+      {
+        "id": "L-01",
+        "text": "GDPR lawful basis and retention",
+        "quote_id": "R-11",
+        "verbatim_quote": "All personal data must be processed in line with GDPR",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "VERIFIED",
+        "note": "Privacy policy published",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "L-02",
+        "text": "Third-party code licence",
+        "quote_id": "R-12",
+        "verbatim_quote": "must own or hold a written licence for every piece of third-party code",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "VERIFIED",
+        "note": "LICENSES.md complete",
+        "hours_to_fix": 0.0
+      },
+      {
+        "id": "L-03",
+        "text": "Terms and liability waiver accepted",
+        "quote_id": "R-13",
+        "verbatim_quote": "must accept the programme terms of participation and the liability waiver",
+        "kind": "legal",
+        "weight": 3,
+        "evidence": "PARTIAL",
+        "note": "Co-founder has not signed",
+        "hours_to_fix": 0.5
+      },
+      {
+        "id": "L-04",
+        "text": "On-site insurance",
+        "quote_id": "R-14",
+        "verbatim_quote": "Insurance covering on-site activities must be in place for the demo day",
+        "kind": "legal",
+        "weight": 2,
+        "evidence": "VERIFIED",
+        "note": "Policy number on file",
+        "hours_to_fix": 0.0
+      }
+    ],
+    "hard_rules": [
+      {
+        "id": "H-01",
+        "text": "Applicants must be enrolled students at an accredited higher-education institution in the 2026-2027 academic year.",
+        "quote_id": "R-01",
+        "verbatim_quote": "Applicants must be enrolled students at an accredited higher-education institution",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-02",
+        "text": "Each team must have at least two and at most four members, all of whom are currently enrolled.",
+        "quote_id": "R-02",
+        "verbatim_quote": "Each team must have at least two and at most four members",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-03",
+        "text": "Applications must be submitted through the HETIC portal before the deadline of 18 December 2026 at 17:00 Europe/Paris.",
+        "quote_id": "R-03",
+        "verbatim_quote": "before the deadline of 18 December 2026 at 17:00 Europe/Paris",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-04",
+        "text": "Projects must not be incorporated companies, because the prize targets pre-incorporation student teams.",
+        "quote_id": "R-04",
+        "verbatim_quote": "Projects must not be incorporated companies",
+        "satisfied": true,
+        "unclear_reason": ""
+      },
+      {
+        "id": "H-05",
+        "text": "Applicants must be at least 18 years old on the submission date.",
+        "quote_id": "R-05",
+        "verbatim_quote": "Applicants must be at least 18 years old on the submission date",
+        "satisfied": true,
+        "unclear_reason": ""
+      }
+    ]
+  },
+  "expected_scores": {
+    "E": "PASS",
+    "C_gen": 54.17,
+    "C_leg": 86.36,
+    "B_leg": true,
+    "T_feas": 100.0,
+    "F_prog": 76.56
+  }
+}
