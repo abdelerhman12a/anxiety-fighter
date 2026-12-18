@@ -65,75 +65,123 @@ MIN_RATIONALE = 15
 
 CSS = """
 <style>
-.af-hero {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  border: 1px solid #334155; border-radius: 14px;
-  padding: 16px 20px; margin-bottom: 14px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.28);
+/* Deterministic Audit Ledger — tokens aligned with .streamlit/config.toml */
+.af-masthead {
+  display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;
+  padding: 2px 0 14px 0; margin-bottom: 14px;
+  border-bottom: 1px solid #1f2937;
 }
-.af-hero-title {font-size: 26px; font-weight: 800; color: #f8fafc; margin: 0; letter-spacing: -0.01em;}
-.af-hero-sub {font-size: 13.5px; color: #94a3b8; margin-top: 4px;}
-.af-strip {display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 16px 0;}
-.af-cell {
-  flex:1 1 180px; background:#0f172a; border:1px solid #1e293b; border-radius:12px;
-  padding:11px 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+.af-masthead-main {min-width: 260px; flex: 1 1 420px;}
+.af-masthead-title {
+  font-size: 25px; font-weight: 760; color: #f1f5f9; margin: 0;
+  letter-spacing: -0.015em; line-height: 1.15;
 }
-.af-k {font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:#94a3b8; font-weight:600;}
-.af-v {font-size:15.5px; font-weight:650; color:#f1f5f9; margin-top:4px; line-height:1.3;}
-.af-v small {font-size:11.5px; font-weight:400; color:#94a3b8;}
-.af-card {
-  background:#0f172a; border:1px solid #1e293b; border-left-width:4px; border-radius:12px;
-  padding:14px 15px; min-height:122px; box-shadow: 0 2px 12px rgba(0,0,0,0.22);
+.af-masthead-sub {
+  font-size: 13px; color: #94a3b8; margin-top: 5px; line-height: 1.45;
 }
-.af-lab {font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:#94a3b8; font-weight:600;}
-.af-num {font-size:29px; font-weight:750; line-height:1.1; margin-top:7px; color:#f8fafc;}
-.af-sub {font-size:11.5px; color:#94a3b8; margin-top:7px; line-height:1.35;}
-.ok   {border-left-color:#22c55e;} .ok   .af-num {color:#4ade80;}
-.warn {border-left-color:#f59e0b;} .warn .af-num {color:#fbbf24;}
-.bad  {border-left-color:#ef4444;} .bad  .af-num {color:#f87171;}
-.neutral {border-left-color:#64748b;} .neutral .af-num {color:#cbd5e1;}
-.af-lock {
-  border-radius:14px; padding:18px 22px; margin:8px 0 12px 0; border:2px solid;
-  box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+.af-masthead-sub code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; color: #cbd5e1; background: #111827;
+  border: 1px solid #1f2937; border-radius: 4px; padding: 1px 5px;
 }
-.af-lock.locked {background:linear-gradient(135deg, #3b0a12 0%, #24070c 100%); border-color:#ef4444;}
-.af-lock.open {background:linear-gradient(135deg, #062e1a 0%, #041d11 100%); border-color:#22c55e;}
-.af-lock h3 {margin:0 0 6px 0; font-size:18px; letter-spacing:.02em; color:#fff; font-weight:750;}
-.af-lock p {margin:0; color:#e2e8f0; font-size:13.5px; line-height:1.45;}
-.af-progress {height:8px; background:#1e293b; border-radius:999px; overflow:hidden; margin-top:10px;}
-.af-progress-fill {height:100%; background:#f59e0b; border-radius:999px; transition:width .25s ease;}
-.af-chip {display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em;
-          padding:2px 9px; border-radius:999px; margin-right:6px;}
-.chip-bad {background:#ef4444; color:#fff;} .chip-warn {background:#f59e0b; color:#1a1204;}
-.chip-ok {background:#22c55e; color:#04240f;} .chip-neutral {background:#334155; color:#e2e8f0;}
-.chip-info {background:#3b82f6; color:#fff;}
-.af-quote {font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
-           color:#cbd5e1; background:#111827; border-radius:8px; padding:8px 10px; margin-top:4px;}
-.af-drill-card {
-  background:#0f172a; border:1px solid #1e293b; border-radius:12px;
-  padding:13px 16px; margin-bottom:10px;
+.af-masthead-meta {
+  display:flex; flex-direction:column; align-items:flex-end; gap:5px; text-align:right;
 }
-.af-drill-q {font-size:14.5px; font-weight:550; color:#f1f5f9; margin-top:6px; line-height:1.45;}
-.af-pipeline {
-  display:grid; grid-template-columns:repeat(6, minmax(110px, 1fr)); gap:8px;
-  margin: 6px 0 14px 0;
+.af-masthead-prog {
+  font-size: 12.5px; font-weight: 650; color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+.af-rail {
+  display:grid; grid-template-columns:repeat(6, minmax(110px, 1fr));
+  background:#111827; border:1px solid #1f2937; border-radius:8px;
+  overflow:hidden; margin: 0 0 12px 0;
 }
 .af-step {
-  background:#0f172a; border:1px solid #1e293b; border-top:3px solid #475569;
-  border-radius:10px; padding:8px 10px; font-size:11.5px; color:#cbd5e1;
+  padding:9px 12px; font-size:11.5px; color:#94a3b8;
+  border-right:1px solid #1f2937; border-bottom:2px solid #334155;
+  font-variant-numeric: tabular-nums;
 }
-.af-step strong {display:block; font-size:11.5px; color:#f8fafc; margin-bottom:2px;}
-.af-step.done {border-top-color:#22c55e;}
-.af-step.warn {border-top-color:#f59e0b;}
-.af-step.bad  {border-top-color:#ef4444;}
+.af-step:last-child {border-right:none;}
+.af-step-idx {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size:10px; letter-spacing:.08em; color:#64748b; display:block; margin-bottom:2px;
+}
+.af-step strong {display:block; font-size:11.5px; font-weight:650; color:#f1f5f9; margin-bottom:2px;}
+.af-step.done {border-bottom-color:#22c55e;}
+.af-step.warn {border-bottom-color:#f59e0b;}
+.af-step.bad  {border-bottom-color:#ef4444;}
+.af-meta-bar {
+  display:flex; flex-wrap:wrap; background:#111827; border:1px solid #1f2937;
+  border-radius:8px; overflow:hidden; margin:0 0 14px 0;
+}
+.af-cell {
+  flex:1 1 175px; padding:10px 14px; border-right:1px solid #1f2937;
+  font-variant-numeric: tabular-nums;
+}
+.af-cell:last-child {border-right:none;}
+.af-k {
+  font-size:10px; letter-spacing:.09em; text-transform:uppercase;
+  color:#64748b; font-weight:650;
+}
+.af-v {font-size:14.5px; font-weight:650; color:#f1f5f9; margin-top:4px; line-height:1.3;}
+.af-v small {font-size:11px; font-weight:400; color:#94a3b8;}
+.af-card {
+  background:#111827; border:1px solid #1f2937; border-top:2px solid #334155;
+  border-radius:8px; padding:13px 14px; min-height:118px;
+}
+.af-lab {
+  font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:#94a3b8; font-weight:650;
+}
+.af-num {
+  font-size:28px; font-weight:750; line-height:1.12; margin-top:7px; color:#f1f5f9;
+  font-variant-numeric: tabular-nums; letter-spacing:-0.015em;
+}
+.af-sub {font-size:11.5px; color:#94a3b8; margin-top:7px; line-height:1.35;}
+.ok   {border-top-color:#22c55e;} .ok   .af-num {color:#4ade80;}
+.warn {border-top-color:#f59e0b;} .warn .af-num {color:#fbbf24;}
+.bad  {border-top-color:#ef4444;} .bad  .af-num {color:#f87171;}
+.neutral {border-top-color:#334155;} .neutral .af-num {color:#e2e8f0;}
+/* Single elevated surface reserved for the Human Checkpoint Gate */
+.af-lock {
+  border-radius:10px; padding:16px 20px; margin:8px 0 12px 0; border:1.5px solid;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+.af-lock.locked {background:#1a0c10; border-color:#ef4444;}
+.af-lock.open {background:#071b11; border-color:#22c55e;}
+.af-lock h3 {margin:0 0 5px 0; font-size:16.5px; letter-spacing:.03em; color:#f8fafc; font-weight:750;}
+.af-lock p {margin:0; color:#cbd5e1; font-size:13px; line-height:1.45;}
+.af-progress {height:4px; background:#1f2937; border-radius:4px; overflow:hidden; margin-top:8px;}
+.af-progress-fill {height:100%; background:#f59e0b; border-radius:4px; transition:width .2s ease;}
+.af-stamp {
+  display:inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size:10.5px; font-weight:700; letter-spacing:.05em;
+  padding:2px 7px; border-radius:4px; border:1px solid; margin-right:6px;
+}
+.chip-bad {background:#2a0f14; border-color:#7f1d1d; color:#fca5a5;}
+.chip-warn {background:#291c07; border-color:#78350f; color:#fcd34d;}
+.chip-ok {background:#072415; border-color:#14532d; color:#86efac;}
+.chip-neutral {background:#161e2e; border-color:#334155; color:#cbd5e1;}
+.chip-info {background:#0f1f3a; border-color:#1d4ed8; color:#93c5fd;}
+.af-quote {
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
+  color:#cbd5e1; background:#0d1320; border:1px solid #1f2937;
+  border-left:2px solid #3b82f6; border-radius:4px; padding:8px 10px; margin-top:6px;
+  line-height:1.45;
+}
+.af-drill-card {
+  background:#111827; border:1px solid #1f2937; border-radius:8px;
+  padding:13px 16px; margin-bottom:10px;
+}
+.af-drill-q {font-size:14px; font-weight:550; color:#f1f5f9; margin-top:7px; line-height:1.45;}
 .af-verdict {
-  border-radius:12px; padding:14px 18px; margin-bottom:12px; border:1.5px solid;
-  font-size:14px; line-height:1.45;
+  border-radius:8px; padding:14px 18px; margin-bottom:12px; border:1px solid;
+  font-size:13.5px; line-height:1.45;
 }
-.af-verdict strong {font-size:16px; display:block; margin-bottom:3px;}
-.af-verdict.go   {background:#052e16; border-color:#22c55e; color:#dcfce7;}
-.af-verdict.cond {background:#3b2504; border-color:#f59e0b; color:#fef3c7;}
-.af-verdict.nogo {background:#3b0a12; border-color:#ef4444; color:#fee2e2;}
+.af-verdict strong {font-size:15px; display:block; margin-bottom:3px; letter-spacing:.01em;}
+.af-verdict.go   {background:#071b11; border-color:#166534; color:#dcfce7;}
+.af-verdict.cond {background:#231806; border-color:#92400e; color:#fef3c7;}
+.af-verdict.nogo {background:#220b10; border-color:#991b1b; color:#fee2e2;}
 </style>
 """
 
@@ -159,13 +207,13 @@ def pipeline_stepper(res: dict) -> None:
     s6_cls = "warn" if locked else "done"
 
     st.markdown(
-        '<div class="af-pipeline">'
-        f'<div class="af-step done"><strong>1. Ingest [R-xx]</strong>{chunks_n or "Indexed"} chunks</div>'
-        f'<div class="af-step {s2_cls}"><strong>2. Extract</strong>{s2_txt}</div>'
-        f'<div class="af-step done"><strong>3. Verify ({pipeline.threshold():.2f})</strong>{verified_n} kept · {dropped_n} dropped</div>'
-        f'<div class="af-step {s4_cls}"><strong>4. Score (Python)</strong>{gate} · F={float(s.get("f_prog") or 0):.1f}</div>'
-        f'<div class="af-step {s5_cls}"><strong>5. Human Gate</strong>{"LOCKED" if locked else "SIGNED"}</div>'
-        f'<div class="af-step {s6_cls}"><strong>6. Export & Drill</strong>{"Gated" if locked else "Unlocked"}</div>'
+        '<div class="af-rail">'
+        f'<div class="af-step done"><span class="af-step-idx">01</span><strong>Ingest [R-xx]</strong>{chunks_n or "Indexed"} chunks</div>'
+        f'<div class="af-step {s2_cls}"><span class="af-step-idx">02</span><strong>Extract</strong>{s2_txt}</div>'
+        f'<div class="af-step done"><span class="af-step-idx">03</span><strong>Verify ({pipeline.threshold():.2f})</strong>{verified_n} kept / {dropped_n} dropped</div>'
+        f'<div class="af-step {s4_cls}"><span class="af-step-idx">04</span><strong>Score (Python)</strong>{gate} / F={float(s.get("f_prog") or 0):.1f}</div>'
+        f'<div class="af-step {s5_cls}"><span class="af-step-idx">05</span><strong>Human Gate</strong>{"LOCKED" if locked else "SIGNED"}</div>'
+        f'<div class="af-step {s6_cls}"><span class="af-step-idx">06</span><strong>Export & Drill</strong>{"Gated" if locked else "Unlocked"}</div>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -191,7 +239,7 @@ def cell(label: str, value: str, sub: str = "") -> str:
 
 
 def chip(text: str, tone: str = "neutral") -> str:
-    return f'<span class="af-chip chip-{tone}">{text}</span>'
+    return f'<span class="af-stamp chip-{tone}">{text}</span>'
 
 
 def widget_key(prefix: str, row_id: str) -> str:
@@ -508,7 +556,7 @@ def status_strip(res: dict) -> None:
     badge_html, _ = tier_badge(res)
 
     st.markdown(
-        '<div class="af-strip">'
+        '<div class="af-meta-bar">'
         + cell("Deadline / Cairo", cairo, f"as written: {d.get('raw') or '-'}")
         + cell("Deadline / Paris", paris, "DST-safe zoneinfo conversion")
         + cell("Hours remaining", hours_text, "floored at 0")
@@ -1011,7 +1059,7 @@ def _execute_run(profile_dict: dict, record: dict, force_fallback: bool) -> dict
 def main() -> None:
     st.set_page_config(
         page_title="Anxiety Fighter — Deterministic Grant & Eligibility Auditor",
-        page_icon="🛡️",
+        page_icon="AF",
         layout="wide",
         initial_sidebar_state="expanded",
     )
@@ -1024,15 +1072,6 @@ def main() -> None:
     if not report["ok"]:
         render_core_missing(report)
         return
-
-    st.markdown(
-        '<div class="af-hero">'
-        '<div class="af-hero-title">🛡️ Anxiety Fighter</div>'
-        '<div class="af-hero-sub">Rulebook in, quote-verified verdict out. Every rule is anchored '
-        'to its own <code>[R-xx]</code> sentence; every risky call waits for a named human checkpoint.</div>'
-        "</div>",
-        unsafe_allow_html=True,
-    )
 
     fixtures = pipeline.load_fixtures()
     if not fixtures:
@@ -1066,6 +1105,33 @@ def main() -> None:
             _execute_run(profile_dict, flagship, force_fallback)
         except Exception:
             pass
+
+    active_res = st.session_state.get("af_result")
+    meta_html = ""
+    if active_res:
+        prog_name = str(
+            (active_res.get("record") or {}).get("name")
+            or (active_res.get("scores") or {}).get("programme_id")
+            or "Active run"
+        )
+        badge_html, _ = tier_badge(active_res)
+        meta_html = (
+            '<div class="af-masthead-meta">'
+            f'<div class="af-masthead-prog">{prog_name}</div>'
+            f'<div>{badge_html}</div>'
+            "</div>"
+        )
+    st.markdown(
+        '<div class="af-masthead">'
+        '<div class="af-masthead-main">'
+        '<div class="af-masthead-title">Anxiety Fighter</div>'
+        '<div class="af-masthead-sub">Deterministic Grant & Eligibility Audit Ledger — '
+        'every rule anchored to its <code>[R-xx]</code> sentence; risky calls wait on a named human checkpoint.</div>'
+        "</div>"
+        f"{meta_html}"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     if fixtures:
         quick_labels = {
