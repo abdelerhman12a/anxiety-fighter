@@ -1,9 +1,67 @@
 # What changed, and what it looked like before
 
-Eight defects from the adversarial audit, fixed in the audit's order. Nothing else was
-touched. Every published number still reproduces exactly: HETIC `PASS 54.17 / 86.36 / 76.56`,
-EU DeepTech `FAIL 0.00`, `12/12 gated calls blocked`, 14-character rationale rejected and
-15 accepted.
+Eight defects from the adversarial audit, fixed in the audit's order, plus two reliability
+holes found afterwards (sections 9 and 10). Nothing else was touched. Every published number
+still reproduces exactly: HETIC `PASS 54.17 / 86.36 / 76.56`, EU DeepTech `FAIL 0.00`,
+MENA `CONDITIONAL 40.07`, stale `FAIL 0.00`, `12/12 gated calls blocked`, 14-character
+rationale rejected and 15 accepted.
+
+## 9. CRITICAL: a gate over zero extracted rules is no longer a PASS
+
+**Before:** `eligibility_gate([])` returned `PASS`. A rulebook the parser could not read
+(Arabic, or badly formatted) produced 0 requirements and 0 hard rules, so a judge pasting one
+saw `E=PASS`, `C_gen 0.00`, and a fit score built from the rubric alone. Green on nothing is
+the worst failure a reliability criterion can show.
+
+**After:** a fourth gate state, `NOT_ASSESSED`. `eligibility_gate` returns it whenever there
+are no hard rules, `evaluate()` carries a plain-English `gate_reason` and `assessed: False`,
+and `programme_fit` discounts it by the same 0.7 factor as `CONDITIONAL` so nothing is scored
+as if it had passed. The panel shows the state in amber with the sentence "the rulebook was
+read but no eligibility rules could be extracted, so this is not an assessment", plus a
+warning under the scorecard; the audit report prints the same note under the scorecard table.
+An empty rulebook says "no rulebook text was available" instead.
+
+Before: `arabic rulebook -> gate PASS, C_gen 0.00, F_prog 45.75, 0 hard rules`.
+After: `arabic rulebook -> gate NOT_ASSESSED, C_gen 0.00, F_prog 32.02, 0 hard rules`.
+
+No fixture moves: every fixture ships hard rules, so every fixture still returns a real
+`PASS` / `FAIL` / `CONDITIONAL`. Three core tests that encoded the old rule were updated with
+the reason in the test body (`test_gate_values`, `test_eligibility_gate_empty_is_not_assessed`,
+`test_confidence_band_and_interpretation`).
+
+Proof: `tests/test_reliability.py::test_rulebook_with_no_extractable_rules_is_not_a_pass`,
+`::test_gate_over_zero_hard_rules_is_not_assessed_in_the_core`,
+`::test_empty_rulebook_says_nothing_was_available`, `::test_every_fixture_still_passes_or_fails_on_real_rules`.
+
+## 10. CRITICAL: a satisfied deadline rule is re-checked against the clock
+
+**Before:** `score_from_extraction` adopted a checker verdict only where the extractor left
+the row open (`satisfied is None`). A deadline the extractor marked `satisfied: true` stayed
+satisfied forever: the HETIC fixture with its deadline moved to 2020 still returned `PASS` at
+`0.0 hours left`, while the same rulebook pasted through the Tier-3 path failed correctly.
+
+**After:** the verdict of a deterministic checker is adopted whenever the checker could
+decide the rule from facts the system holds (profile fields, the parsed deadline, the rule
+text). A checker that cannot decide (`satisfied is None`, e.g. `NO_CHECKER` or an ambiguous
+rule) leaves the extractor's answer alone. Each adoption records `previous` and
+`overrode_extraction`, so a checker that overrules the extractor is visible in the run rather
+than silent.
+
+`run_programme` now evaluates clock-dependent checks (deadline rule, hours left, staleness)
+at an explicit instant: the fixture's own `expected_as_of_utc` for a recorded replay, the wall
+clock for a live run with no as-of. Without that, the replay's HETIC deadline (18 December
+2026 17:00 Europe/Paris, i.e. 18:00 Cairo) expires mid-submission and the published `PASS`
+turns into `FAIL 0.00` on the wall clock alone. The demo header now says which clock was used.
+
+Before: `HETIC deadline -> 2020: gate PASS, F_prog 76.56, 0 failing hard rules`.
+After: `HETIC deadline -> 2020: gate FAIL, F_prog 0.00, failing H-03, reason DEADLINE_PASSED`.
+
+Proof: `tests/test_reliability.py::test_hetic_deadline_moved_into_the_past_fails_the_gate`,
+`::test_live_path_past_deadline_fails_without_any_as_of`,
+`::test_a_satisfied_deadline_row_is_re_adopted_from_the_checker`,
+`::test_checker_overrides_a_satisfied_row_only_when_it_can_decide`.
+
+---
 
 ## 1. HIGH: the exclusion checkers now reach the verdict
 
@@ -12,8 +70,9 @@ nothing. Scoring ran off the extracted `satisfied` flags, so the live path could
 anything and every `FAIL` in the demo came from a fixture that shipped its own answers.
 
 **After:** `score_from_extraction` runs the five checkers on the verified hard rules *before*
-scoring and adopts a checker verdict wherever the extracted row's own answer is `None`, then
-re-scores through the same `evaluate()` entry point. A pasted rulebook that says "Applicants
+scoring and adopts a checker verdict whenever the checker could decide the rule (see section
+10: it is no longer limited to rows whose answer is `None`), then re-scores through the same
+`evaluate()` entry point. A pasted rulebook that says "Applicants
 must be incorporated in an EU Member State", scored for the panel's default profile
 (`unincorporated student team`), now returns `E=FAIL`, `F_prog=0.0` through the live path
 with no fixture and no stored extraction. `exclusions.check_entity` also recognises the

@@ -70,7 +70,7 @@ def test_evidence_values_are_the_documented_multipliers():
 
 
 def test_gate_values():
-    assert [g.value for g in Gate] == ["PASS", "FAIL", "CONDITIONAL"]
+    assert [g.value for g in Gate] == ["PASS", "FAIL", "CONDITIONAL", "NOT_ASSESSED"]
 
 
 def test_requirement_raises_missing_citation_on_empty_quote():
@@ -428,9 +428,15 @@ def test_eligibility_gate_precedence():
     assert scoring.eligibility_gate([ok, unclear, bad])[1] == [bad]
 
 
-def test_eligibility_gate_empty_is_pass():
+def test_eligibility_gate_empty_is_not_assessed():
+    """A gate over zero hard rules is NOT_ASSESSED, never PASS.
+
+    This test used to assert PASS. That was the reliability hole: a rulebook the parser
+    could not read yields no hard rules, and PASS on nothing is the worst answer this
+    tool can give. See tests/test_reliability.py for the end-to-end proof.
+    """
     gate, rows = scoring.eligibility_gate([])
-    assert gate is Gate.PASS
+    assert gate is Gate.NOT_ASSESSED
     assert rows == []
 
 
@@ -488,11 +494,14 @@ def test_programme_fit_uses_the_published_weights():
 
 
 def test_confidence_band_and_interpretation():
+    # No hard rules -> the gate is NOT_ASSESSED, so both ends of the band carry the
+    # conditional factor (0.7) exactly like F_prog does. The band used to read
+    # (32.5, 57.5) when zero hard rules scored as PASS.
     reqs = [Requirement("a", "t", "R-01", "general", 3, Evidence.UNCLEAR)]
     low, high = scoring.confidence_band(reqs, [], gate=Gate.PASS,
                                         v_noncash=50, a_theme=50,
                                         t_feas=100, u_odds=50)
-    assert (low, high) == (32.5, 57.5)
+    assert (low, high) == (22.75, 40.25)
     assert scoring.band_interpretation(low, high) == "AMBIGUOUS: human must resolve the flagged rules"
     assert scoring.band_interpretation(70.0, 75.0) == "STABLE"
 

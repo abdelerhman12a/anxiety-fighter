@@ -16,6 +16,7 @@ was expected - it never shows a stack trace to a judge.
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
@@ -202,7 +203,8 @@ def pipeline_stepper(res: dict) -> None:
 
     s2_cls = "done" if (src == "fixture-recorded" or (tier == 1 and not degraded)) else "warn"
     s2_txt = "Recorded" if src == "fixture-recorded" else (f"Tier {tier} LLM" if tier == 1 and not degraded else f"Tier {tier} Fallback")
-    s4_cls = "bad" if gate == "FAIL" else ("warn" if gate == "CONDITIONAL" else "done")
+    s4_cls = "bad" if gate == "FAIL" else (
+        "warn" if gate in ("CONDITIONAL", "NOT_ASSESSED") else "done")
     s5_cls = "bad" if locked else "done"
     s6_cls = "warn" if locked else "done"
 
@@ -223,7 +225,8 @@ def pipeline_stepper(res: dict) -> None:
 # small render helpers
 # --------------------------------------------------------------------------- #
 def tone_for_gate(gate: str) -> str:
-    return {"PASS": "ok", "CONDITIONAL": "warn", "FAIL": "bad"}.get(str(gate).upper(), "neutral")
+    return {"PASS": "ok", "CONDITIONAL": "warn", "FAIL": "bad",
+            "NOT_ASSESSED": "warn"}.get(str(gate).upper(), "neutral")
 
 
 def card(label: str, value: str, sub: str = "", tone: str = "neutral") -> str:
@@ -455,6 +458,8 @@ def display_scores(raw: dict, programme_id: str = "") -> dict:
     return {
         "programme_id": row.get("programme_id", programme_id),
         "gate": row.get("E", "-"),
+        "gate_reason": row.get("gate_reason", ""),
+        "assessed": row.get("assessed", True),
         "c_gen": row.get("C_gen", 0.0),
         "b_gen": row.get("gen_no_blocker"),
         "c_leg": row.get("C_leg", 0.0),
@@ -579,6 +584,8 @@ def status_strip(res: dict) -> None:
 def scorecard(res: dict) -> None:
     s = res.get("scores") or {}
     gate = str(s.get("gate", "-")).upper()
+    assessed = bool(s.get("assessed", True))
+    gate_reason = str(s.get("gate_reason", "") or "")
     c_gen = s.get("c_gen")
     c_leg = s.get("c_leg")
     b_leg = bool(s.get("b_leg"))
@@ -586,14 +593,20 @@ def scorecard(res: dict) -> None:
     f_low, f_high = s.get("f_low"), s.get("f_high")
     band = str(s.get("band", "-"))
 
+    gate_sub = (
+        f"{s.get('verified_hard_rules', 0)} hard rules verified"
+        + (f" / {len(s.get('failing_hard_rules') or [])} failing"
+           if s.get("failing_hard_rules") else "")
+        if assessed else
+        "no eligibility rule was extracted: this is NOT an assessment"
+    )
+
     cols = st.columns(5)
     cols[0].markdown(
         card(
             "Eligibility gate",
             gate,
-            f"{s.get('verified_hard_rules', 0)} hard rules verified"
-            + (f" / {len(s.get('failing_hard_rules') or [])} failing"
-               if s.get("failing_hard_rules") else ""),
+            gate_sub,
             tone_for_gate(gate),
         ),
         unsafe_allow_html=True,
@@ -636,6 +649,12 @@ def scorecard(res: dict) -> None:
              "warn" if "AMBIG" in band.upper() else "ok"),
         unsafe_allow_html=True,
     )
+    if not assessed:
+        st.warning(
+            f"Eligibility was not assessed ({gate}). {gate_reason.capitalize()}. "
+            "Nothing above is a pass: fix the rulebook text, or read the eligibility "
+            "rules yourself and flag the rows before acting."
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -929,7 +948,16 @@ def action_plan_tab(res: dict) -> None:
     gate = str(scores.get("gate", "-")).upper()
     b_leg = bool(scores.get("b_leg"))
     ev_val = forecast.get("ev")
-    if gate == "FAIL" or (isinstance(ev_val, (int, float)) and ev_val < 0):
+    if gate == "NOT_ASSESSED":
+        reason = html.escape(str(scores.get("gate_reason", "") or ""))
+        st.markdown(
+            '<div class="af-verdict cond"><strong>NOT ASSESSED — NO VERDICT EITHER WAY</strong>'
+            f'{reason.capitalize() if reason else "No eligibility rule was extracted"}. '
+            'Nothing here is a pass: fix the rulebook text, or read the eligibility rules '
+            'yourself and flag the rows before acting.</div>',
+            unsafe_allow_html=True,
+        )
+    elif gate == "FAIL" or (isinstance(ev_val, (int, float)) and ev_val < 0):
         st.markdown(
             '<div class="af-verdict nogo"><strong>NO-GO — DO NOT SPEND DRAFTING HOURS</strong>'
             'Deterministic gate failed or expected value is negative. Save your hours for an eligible programme.</div>',

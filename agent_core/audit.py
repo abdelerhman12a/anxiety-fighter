@@ -100,6 +100,13 @@ def render_markdown(state: Any, snapshot: Any = None,
             f"{row.get('C_leg', '—')} | {row.get('B_leg', '—')} | "
             f"{row.get('F_prog', '—')} | {row.get('F_low', '—')}–"
             f"{row.get('F_high', '—')} {row.get('band', '')} |")
+        if row.get("E") == "NOT_ASSESSED" or row.get("assessed") is False:
+            reason = row.get("gate_reason") or "no eligibility rule was extracted"
+            reason = reason[0].upper() + reason[1:] if reason else reason
+            lines.append(
+                f"\n> **Not an assessment.** {reason}. The gate is `NOT_ASSESSED`, not "
+                f"`PASS`: nothing below this line was checked against an eligibility rule.\n"
+            )
     lines.append("")
 
     lines += ["## Deadlines", ""]

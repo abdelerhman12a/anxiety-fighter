@@ -576,8 +576,13 @@ def score_from_extraction(
     rubric: dict,
     warnings: list[str],
     skip_verify: bool = False,
+    now_utc: datetime | None = None,
 ) -> dict:
     """verify (only when needed) -> score for an already-extracted run.
+
+    `now_utc` is the instant clock-dependent checks are evaluated at. A recorded replay
+    passes the fixture's own `expected_as_of_utc`, so a replay is reproducible; a live
+    run leaves it None and the deadline is checked against the wall clock.
 
     Scoring goes through the core's single entry point, `scoring.evaluate()`, so the
     panel, the CLI replay and the OpenBot tools cannot drift from the core's own
@@ -609,14 +614,17 @@ def score_from_extraction(
     scored_programme = with_rows(programme, requirements, hard_rules, rubric)
 
     # The five deterministic exclusion checkers run on every hard rule BEFORE the
-    # score is taken, and their verdict is adopted wherever the extracted row left the
-    # question open (satisfied is None). Without this the checkers are computed and
-    # thrown away, so a rulebook that says "must be incorporated in an EU Member State"
-    # can never reject an unincorporated team on the live path.
+    # score is taken, and their verdict is adopted whenever the checker could decide
+    # the rule from facts the system holds (profile fields, the parsed deadline, the
+    # rule text). It is not limited to rows the extractor left open: a deadline the
+    # extractor marked satisfied would otherwise stay satisfied forever, so a rulebook
+    # whose deadline has passed would still read PASS. A checker that cannot decide
+    # (satisfied is None) leaves the extractor's own answer alone.
     exclusions = None
     adopted: list[dict] = []
     try:
-        exclusions = call_with(core("apply_exclusions"), profile, scored_programme)
+        exclusions = call_with(core("apply_exclusions"), profile, scored_programme,
+                               now_utc=now_utc)
     except Exception as exc:
         warnings.append(f"apply_exclusions failed: {type(exc).__name__}: {exc}")
     if exclusions:
@@ -624,14 +632,17 @@ def score_from_extraction(
         updated_rows = []
         for rule in hard_rules:
             verdict = verdicts.get(str(g(rule, "id", default="")))
-            open_row = g(rule, "satisfied") is None
-            if verdict is None or not open_row or g(verdict, "satisfied") is None:
+            if verdict is None or g(verdict, "satisfied") is None:
                 updated_rows.append(rule)
                 continue
+            previous = g(rule, "satisfied")
+            decided = bool(g(verdict, "satisfied"))
             adopted.append(
                 {
                     "row_id": str(g(rule, "id", default="")),
-                    "satisfied": bool(g(verdict, "satisfied")),
+                    "satisfied": decided,
+                    "previous": previous,
+                    "overrode_extraction": previous is not None and bool(previous) != decided,
                     "reason": (g(verdict, "unclear_reason", default="") or "").strip(),
                 }
             )
@@ -680,6 +691,8 @@ def score_from_extraction(
     scores = {
         "programme_id": str(g(scored_programme, "programme_id", "id", default="prog-1")),
         "gate": enum_value(gate, "FAIL"),
+        "gate_reason": str(report.get("gate_reason", "") or ""),
+        "assessed": bool(report.get("assessed", True)),
         "c_gen": round(c_gen, 2),
         "b_gen": bool(report.get("gen_no_blocker")),
         "c_leg": round(c_leg, 2),
@@ -744,8 +757,16 @@ def run_programme(
     force_fallback: bool = False,
     run_id: str | None = None,
     runs_dir: str | Path | None = None,
+    now_utc: datetime | None = None,
 ) -> dict:
-    """Ingest -> extract -> verify -> score for one fixture. Never touches the checkpoint."""
+    """Ingest -> extract -> verify -> score for one fixture. Never touches the checkpoint.
+
+    Clock-dependent checks (deadline, staleness, hours left) are evaluated at `now_utc`.
+    A fixture that declares `expected_as_of_utc` is a recorded run: it is evaluated at
+    that instant so the replay is reproducible and its published numbers do not decay.
+    A live run (a pasted rulebook, no as-of) leaves it None and the wall clock decides,
+    so a rulebook whose deadline has passed fails.
+    """
     require_core()
     warnings: list[str] = []
     programme_id = str(record.get("programme_id") or "prog-1")
@@ -753,6 +774,11 @@ def run_programme(
     source_url = str(record.get("source_url") or "")
     raw_text = str(record.get("raw_text") or "")
     rubric = rubric_of(record)
+    # The instant every clock-dependent check is evaluated at. A recorded fixture
+    # declares its own (expected_as_of_utc); a live run has none and uses the clock.
+    as_of_utc = now_utc if now_utc is not None else to_utc(record.get("expected_as_of_utc"))
+    as_of_source = ("argument" if now_utc is not None
+                    else "fixture" if as_of_utc is not None else "wall-clock")
     run_id = run_id or f"{programme_id}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
 
     if not raw_text.strip():
@@ -839,7 +865,8 @@ def run_programme(
 
     # --- verify + score ----------------------------------------------------
     scored = score_from_extraction(
-        profile, programme, snapshot_obj, extraction, rubric, warnings
+        profile, programme, snapshot_obj, extraction, rubric, warnings,
+        now_utc=as_of_utc,
     )
     # scored["programme"] is the programme carrying the verified rows. It is the
     # one that travels onward: checkpoint.pending_items() reads the rows off it.
@@ -858,18 +885,21 @@ def run_programme(
 
     # --- staleness + hours left -------------------------------------------
     try:
-        stale = call_with(core("staleness"), snapshot_obj)
+        stale = call_with(core("staleness"), snapshot_obj, now_utc=as_of_utc)
     except Exception as exc:
         stale = None
         warnings.append(f"staleness failed: {type(exc).__name__}: {exc}")
     try:
-        hours_left = float(core("hours_remaining")(deadline_utc)) if deadline_utc else 0.0
+        hours_left = (float(core("hours_remaining")(deadline_utc, as_of_utc))
+                      if deadline_utc else 0.0)
     except Exception as exc:
         hours_left = 0.0
         warnings.append(f"hours_remaining failed: {type(exc).__name__}: {exc}")
 
     scores = dict(scored["scores"])
     scores["hours_left"] = round(hours_left, 2)
+    scores["as_of_utc"] = as_of_utc.isoformat() if as_of_utc else None
+    scores["as_of_source"] = as_of_source
     scores["stale"] = stale
     scores["tier_used"] = tier_used
     scores["degraded"] = degraded
@@ -1466,6 +1496,9 @@ def demo(
     print("               against every [R-xx] chunk. THE PUBLISHED NUMBERS COME FROM HERE.")
     print("    TIER-3   = the deterministic parser alone: no model, nothing stored,")
     print("               reproducible from the rulebook text by anyone.")
+    print("  Clock-dependent checks (deadline, hours left, staleness) are evaluated at")
+    print("  each fixture's own expected_as_of_utc, so this replay does not decay. A live")
+    print("  run with no as-of uses the wall clock, and a passed deadline fails there.")
     print("=" * 78)
     print("RECORDED EXTRACTION  (published numbers: HETIC 54.17 / 86.36 / 76.56, EU FAIL 0.00)")
     print(_table(header, rows))

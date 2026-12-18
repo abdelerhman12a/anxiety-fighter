@@ -322,7 +322,7 @@ PASTED_RULEBOOK = (
     "The North Sea Deep Tech Fund backs pre-seed teams. "
     "Applicants must be incorporated in an EU Member State and have a 12-month "
     "operating history. "
-    "The deadline is 18 December 2026 17:00 Europe/Paris. "
+    "The deadline is 30 June 2027 17:00 Europe/Paris. "
     "Late submissions are not reviewed."
 )
 

@@ -79,6 +79,13 @@ so what the demo prints is what the panel shows.
 The bot layer can compute a verdict. It cannot pass the gate. That is the whole design:
 the tool surface is the permission boundary, not a prompt instruction.
 
+**Gate states:** `PASS`, `FAIL`, `CONDITIONAL`, and `NOT_ASSESSED`. `NOT_ASSESSED` means no
+eligibility rule could be extracted from the rulebook, so nothing was checked against a rule;
+it is never shown as a pass, and it carries a sentence saying so. The demo replay evaluates
+clock-dependent checks (deadline, hours left, staleness) at each fixture's own
+`expected_as_of_utc`, so the published numbers do not decay; a live run with no as-of uses the
+wall clock and a passed deadline fails there.
+
 ---
 
 ## Judging criteria map

@@ -24,6 +24,9 @@ class Gate(str, Enum):
     PASS = "PASS"
     FAIL = "FAIL"
     CONDITIONAL = "CONDITIONAL"
+    #: Nothing was assessed: no eligibility rule was extracted from the rulebook.
+    #: A gate over zero rules is never a PASS (see scoring.eligibility_gate).
+    NOT_ASSESSED = "NOT_ASSESSED"
 
 
 class MissingCitation(ValueError):

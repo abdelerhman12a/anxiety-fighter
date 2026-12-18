@@ -20,9 +20,23 @@ W_U_ODDS = 0.10
 CONDITIONAL_FACTOR = 0.7
 AMBIGUOUS_SPREAD = 15.0
 
+#: What the gate says when the rulebook produced no eligibility rule at all.
+NOT_ASSESSED_REASON = (
+    "the rulebook was read but no eligibility rules could be extracted, "
+    "so this is not an assessment"
+)
+EMPTY_RULEBOOK_REASON = (
+    "no rulebook text was available, so eligibility was not assessed"
+)
+
 
 def eligibility_gate(hard_rules: Sequence[HardRule]) -> Tuple[Gate, List[HardRule]]:
-    """FAIL beats CONDITIONAL beats PASS. No hard rules means PASS."""
+    """FAIL beats CONDITIONAL beats NOT_ASSESSED beats PASS.
+
+    A gate over zero hard rules is NOT_ASSESSED, never PASS: a rulebook the parser
+    cannot read yields no hard rules, and reading that as a pass is the worst failure
+    this tool can produce. Every fixture has hard rules, so no published number moves.
+    """
     rules = list(hard_rules or [])
     failing = [r for r in rules if r.satisfied is False]
     unclear = [r for r in rules if r.satisfied is None]
@@ -30,7 +44,26 @@ def eligibility_gate(hard_rules: Sequence[HardRule]) -> Tuple[Gate, List[HardRul
         return Gate.FAIL, failing
     if unclear:
         return Gate.CONDITIONAL, unclear
+    if not rules:
+        return Gate.NOT_ASSESSED, []
     return Gate.PASS, []
+
+
+def gate_reason(gate: Gate, gate_rows: Sequence[HardRule], programme: Any = None) -> str:
+    """One plain sentence a judge can read, for whatever the gate decided."""
+    rows = list(gate_rows or [])
+    label = str(getattr(gate, "value", gate))
+    if label == "FAIL":
+        ids = ", ".join(str(r.id) for r in rows)
+        return f"{len(rows)} hard rule(s) are not met: {ids}"
+    if label == "CONDITIONAL":
+        ids = ", ".join(str(r.id) for r in rows)
+        return (f"{len(rows)} hard rule(s) could not be assessed by a deterministic "
+                f"checker: {ids}")
+    if label == "NOT_ASSESSED":
+        raw = str(getattr(programme, "raw_text", "") or "").strip()
+        return NOT_ASSESSED_REASON if raw else EMPTY_RULEBOOK_REASON
+    return ""
 
 
 def _weighted_pct(reqs: Sequence[Requirement]) -> float:
@@ -73,13 +106,18 @@ def time_feasibility(hours_available: float, hours_required: float) -> float:
 
 def programme_fit(gate: Gate, c_gen: float, c_leg: float, v_noncash: float,
                   a_theme: float, t_feas: float, u_odds: float) -> float:
-    """0-100 fit score. FAIL is 0.0 outright; CONDITIONAL keeps 70% of the weighted sum."""
-    if gate is Gate.FAIL or str(getattr(gate, "value", gate)) == "FAIL":
+    """0-100 fit score. FAIL is 0.0 outright; CONDITIONAL and NOT_ASSESSED keep 70%.
+
+    NOT_ASSESSED is discounted like CONDITIONAL on purpose: a fit computed without any
+    eligibility rule must never carry the full weighted sum.
+    """
+    label = str(getattr(gate, "value", gate))
+    if gate is Gate.FAIL or label == "FAIL":
         return 0.0
     weighted = (W_C_GEN * float(c_gen) + W_C_LEG * float(c_leg)
                 + W_V_NONCASH * float(v_noncash) + W_A_THEME * float(a_theme)
                 + W_T_FEAS * float(t_feas) + W_U_ODDS * float(u_odds))
-    if str(getattr(gate, "value", gate)) == "CONDITIONAL":
+    if label in ("CONDITIONAL", "NOT_ASSESSED"):
         weighted *= CONDITIONAL_FACTOR
     return round(weighted, 2)
 
@@ -158,6 +196,8 @@ def evaluate(profile: Any, programme: Any) -> Dict[str, Any]:
         "programme_id": getattr(programme, "programme_id", ""),
         "E": gate.value,
         "gate_rows": [r.id for r in gate_rows],
+        "gate_reason": gate_reason(gate, gate_rows, programme),
+        "assessed": gate is not Gate.NOT_ASSESSED,
         "C_gen": round(c_gen, 2),
         "C_leg": round(c_leg, 2),
         "B_leg": bool(b_leg),
