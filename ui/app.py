@@ -107,36 +107,36 @@ CSS = """
 .af-masthead {
   display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;
   padding: 2px 0 14px 0; margin-bottom: 14px;
-  border-bottom: 1px solid #e3e8ee;
+  border-bottom: 1px solid #1f2937;
 }
 .af-masthead-main {min-width: 260px; flex: 1 1 420px;}
 .af-masthead-title {
-  font-size: 25px; font-weight: 760; color: #0f172a; margin: 0;
+  font-size: 25px; font-weight: 760; color: #f1f5f9; margin: 0;
   letter-spacing: -0.015em; line-height: 1.15;
 }
 .af-masthead-sub {
-  font-size: 13px; color: #64748b; margin-top: 5px; line-height: 1.45;
+  font-size: 13px; color: #94a3b8; margin-top: 5px; line-height: 1.45;
 }
 .af-masthead-sub code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px; color: #334155; background: #f4f6f8;
-  border: 1px solid #e3e8ee; border-radius: 4px; padding: 1px 5px;
+  font-size: 12px; color: #cbd5e1; background: #111827;
+  border: 1px solid #1f2937; border-radius: 4px; padding: 1px 5px;
 }
 .af-masthead-meta {
   display:flex; flex-direction:column; align-items:flex-end; gap:5px; text-align:right;
 }
 .af-masthead-prog {
-  font-size: 12.5px; font-weight: 650; color: #1e293b;
+  font-size: 12.5px; font-weight: 650; color: #e2e8f0;
   font-variant-numeric: tabular-nums;
 }
 .af-rail {
   display:grid; grid-template-columns:repeat(6, minmax(110px, 1fr));
-  background:#f4f6f8; border:1px solid #e3e8ee; border-radius:8px;
+  background:#111827; border:1px solid #1f2937; border-radius:8px;
   overflow:hidden; margin: 0 0 12px 0;
 }
 .af-step {
-  padding:9px 12px; font-size:11.5px; color:#64748b;
-  border-right:1px solid #e3e8ee; border-bottom:2px solid #cbd5e1;
+  padding:9px 12px; font-size:11.5px; color:#94a3b8;
+  border-right:1px solid #1f2937; border-bottom:2px solid #334155;
   font-variant-numeric: tabular-nums;
 }
 .af-step:last-child {border-right:none;}
@@ -144,16 +144,16 @@ CSS = """
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size:10px; letter-spacing:.08em; color:#64748b; display:block; margin-bottom:2px;
 }
-.af-step strong {display:block; font-size:11.5px; font-weight:650; color:#0f172a; margin-bottom:2px;}
+.af-step strong {display:block; font-size:11.5px; font-weight:650; color:#f1f5f9; margin-bottom:2px;}
 .af-step.done {border-bottom-color:#22c55e;}
 .af-step.warn {border-bottom-color:#f59e0b;}
 .af-step.bad  {border-bottom-color:#ef4444;}
 .af-meta-bar {
-  display:flex; flex-wrap:wrap; background:#f4f6f8; border:1px solid #e3e8ee;
+  display:flex; flex-wrap:wrap; background:#111827; border:1px solid #1f2937;
   border-radius:8px; overflow:hidden; margin:0 0 14px 0;
 }
 .af-cell {
-  flex:1 1 175px; padding:10px 14px; border-right:1px solid #e3e8ee;
+  flex:1 1 175px; padding:10px 14px; border-right:1px solid #1f2937;
   font-variant-numeric: tabular-nums;
 }
 .af-cell:last-child {border-right:none;}
@@ -161,74 +161,73 @@ CSS = """
   font-size:10px; letter-spacing:.09em; text-transform:uppercase;
   color:#64748b; font-weight:650;
 }
-.af-v {font-size:14.5px; font-weight:650; color:#0f172a; margin-top:4px; line-height:1.3;}
-.af-v small {font-size:11px; font-weight:400; color:#64748b;}
+.af-v {font-size:14.5px; font-weight:650; color:#f1f5f9; margin-top:4px; line-height:1.3;}
+.af-v small {font-size:11px; font-weight:400; color:#94a3b8;}
 .af-card {
-  background:#f4f6f8; border:1px solid #e3e8ee; border-top:2px solid #cbd5e1;
+  background:#111827; border:1px solid #1f2937; border-top:2px solid #334155;
   border-radius:8px; padding:13px 14px; min-height:118px;
 }
 .af-lab {
   font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
-  color:#64748b; font-weight:650;
+  color:#94a3b8; font-weight:650;
 }
 .af-num {
-  font-size:28px; font-weight:750; line-height:1.12; margin-top:7px; color:#0f172a;
+  font-size:28px; font-weight:750; line-height:1.12; margin-top:7px; color:#f1f5f9;
   font-variant-numeric: tabular-nums; letter-spacing:-0.015em;
 }
-.af-num.num-ok {color:#166534;} .af-num.num-warn {color:#a16207;}
-.af-num.num-bad {color:#991b1b;} .af-num.num-neutral {color:#1e293b;}
-.af-sub {font-size:11.5px; color:#64748b; margin-top:7px; line-height:1.35;}
-.ok   {border-top-color:#22c55e;} .ok   .af-num {color:#166534;}
-.warn {border-top-color:#f59e0b;} .warn .af-num {color:#a16207;}
-.bad  {border-top-color:#ef4444;} .bad  .af-num {color:#991b1b;}
-.neutral {border-top-color:#cbd5e1;} .neutral .af-num {color:#1e293b;}
-.af-card.ok {background:#f7fdf9;} .af-card.warn {background:#fffdf4;} .af-card.bad {background:#fff8f8;}
+.af-num.num-ok {color:#4ade80;} .af-num.num-warn {color:#fbbf24;}
+.af-num.num-bad {color:#f87171;} .af-num.num-neutral {color:#e2e8f0;}
+.af-sub {font-size:11.5px; color:#94a3b8; margin-top:7px; line-height:1.35;}
+.ok   {border-top-color:#22c55e;} .ok   .af-num {color:#4ade80;}
+.warn {border-top-color:#f59e0b;} .warn .af-num {color:#fbbf24;}
+.bad  {border-top-color:#ef4444;} .bad  .af-num {color:#f87171;}
+.neutral {border-top-color:#334155;} .neutral .af-num {color:#e2e8f0;}
 /* Single elevated surface reserved for the Human Checkpoint Gate */
 .af-lock {
   border-radius:10px; padding:16px 20px; margin:8px 0 12px 0; border:1.5px solid;
-  box-shadow: 0 8px 24px rgba(15,23,42,0.10);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
 }
-.af-lock.locked {background:#fee2e2; border-color:#ef4444;}
-.af-lock.open {background:#dcfce7; border-color:#22c55e;}
-.af-lock h3 {margin:0 0 5px 0; font-size:16.5px; letter-spacing:.03em; color:#0b1220; font-weight:750;}
-.af-lock p {margin:0; color:#334155; font-size:13px; line-height:1.45;}
-.af-progress {height:4px; background:#e3e8ee; border-radius:4px; overflow:hidden; margin-top:8px;}
+.af-lock.locked {background:#1a0c10; border-color:#ef4444;}
+.af-lock.open {background:#071b11; border-color:#22c55e;}
+.af-lock h3 {margin:0 0 5px 0; font-size:16.5px; letter-spacing:.03em; color:#f8fafc; font-weight:750;}
+.af-lock p {margin:0; color:#cbd5e1; font-size:13px; line-height:1.45;}
+.af-progress {height:4px; background:#1f2937; border-radius:4px; overflow:hidden; margin-top:8px;}
 .af-progress-fill {height:100%; background:#f59e0b; border-radius:4px; transition:width .2s ease;}
 .af-stamp {
   display:inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size:10.5px; font-weight:700; letter-spacing:.05em;
   padding:2px 7px; border-radius:4px; border:1px solid; margin-right:6px;
 }
-.chip-bad {background:#fee2e2; border-color:#fca5a5; color:#7f1d1d;}
-.chip-warn {background:#fef3c7; border-color:#fcd34d; color:#78350f;}
-.chip-ok {background:#dcfce7; border-color:#86efac; color:#14532d;}
-.chip-neutral {background:#eef2f6; border-color:#cbd5e1; color:#334155;}
-.chip-info {background:#eef2f6; border-color:#cbd5e1; color:#334155;}
+.chip-bad {background:#2a0f14; border-color:#7f1d1d; color:#fca5a5;}
+.chip-warn {background:#291c07; border-color:#78350f; color:#fcd34d;}
+.chip-ok {background:#072415; border-color:#14532d; color:#86efac;}
+.chip-neutral {background:#161e2e; border-color:#334155; color:#cbd5e1;}
+.chip-info {background:#161e2e; border-color:#334155; color:#cbd5e1;}
 .af-quote {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px;
-  color:#334155; background:#eef2f6; border:1px solid #e3e8ee;
-  border-left:2px solid #0f766e; border-radius:4px; padding:8px 10px; margin-top:6px;
+  color:#cbd5e1; background:#0d1320; border:1px solid #1f2937;
+  border-left:2px solid #3b82f6; border-radius:4px; padding:8px 10px; margin-top:6px;
   line-height:1.45;
 }
 .af-drill-card {
-  background:#f4f6f8; border:1px solid #e3e8ee; border-radius:8px;
+  background:#111827; border:1px solid #1f2937; border-radius:8px;
   padding:13px 16px; margin-bottom:10px;
 }
-.af-drill-q {font-size:14px; font-weight:550; color:#0f172a; margin-top:7px; line-height:1.45;}
+.af-drill-q {font-size:14px; font-weight:550; color:#f1f5f9; margin-top:7px; line-height:1.45;}
 .af-verdict {
   border-radius:8px; padding:14px 18px; margin-bottom:12px; border:1px solid;
   font-size:13.5px; line-height:1.45;
 }
 .af-verdict strong {font-size:15px; display:block; margin-bottom:3px; letter-spacing:.01em;}
-.af-verdict.go   {background:#dcfce7; border-color:#166534; color:#14532d;}
-.af-verdict.cond {background:#fef3c7; border-color:#92400e; color:#78350f;}
-.af-verdict.nogo {background:#fee2e2; border-color:#991b1b; color:#7f1d1d;}
+.af-verdict.go   {background:#071b11; border-color:#166534; color:#dcfce7;}
+.af-verdict.cond {background:#231806; border-color:#92400e; color:#fef3c7;}
+.af-verdict.nogo {background:#220b10; border-color:#991b1b; color:#fee2e2;}
 /* Founder path: five stages, same cells as the audit rail */
 .af-rail.fp {grid-template-columns:repeat(7, minmax(96px, 1fr));}
 .af-ns {
   /* absent from the rulebook or the record: red, the same as any other missing row */
-  font-size:11.5px; color:#7f1d1d; font-style:italic;
-  background:#fee2e2; border:1px dashed #fca5a5; border-radius:4px; padding:5px 8px; margin-top:6px;
+  font-size:11.5px; color:#fca5a5; font-style:italic;
+  background:#2a0f14; border:1px dashed #7f1d1d; border-radius:4px; padding:5px 8px; margin-top:6px;
 }
 /* ------------------------------------------------------------------ */
 /* First screen: one verdict. The state colour is the only strong     */
@@ -236,7 +235,7 @@ CSS = """
 /* ------------------------------------------------------------------ */
 .af-toprule {
   position:fixed; top:0; left:0; right:0; height:2px; z-index:1000000;
-  background:#cbd5e1;
+  background:#334155;
 }
 .af-head {
   display:flex; justify-content:space-between; align-items:baseline; gap:16px;
@@ -261,25 +260,25 @@ CSS = """
   font-size:clamp(54px, 7.4vw, 106px); font-weight:800; letter-spacing:-0.035em;
   line-height:.94; color:var(--af-accent); margin:46px 0 0 -3px;
 }
-.af-hero-why {font-size:17px; line-height:1.5; color:#334155; margin-top:26px; max-width:780px;}
+.af-hero-why {font-size:17px; line-height:1.5; color:#cbd5e1; margin-top:26px; max-width:780px;}
 .af-hero-when {
   display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:15px;
-  font-size:13px; color:#64748b; font-variant-numeric:tabular-nums;
+  font-size:13px; color:#94a3b8; font-variant-numeric:tabular-nums;
 }
-.af-hero-when i {display:block; width:1px; height:13px; background:#cbd5e1;}
+.af-hero-when i {display:block; width:1px; height:13px; background:#334155;}
 .af-pagefoot {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size:10.5px; letter-spacing:.1em; color:#64748b; margin-top:54px;
+  font-size:10.5px; letter-spacing:.1em; color:#3b4a5f; margin-top:54px;
 }
 /* the single control that reveals the audit trail */
 .st-key-audit_trail {min-height:calc(100vh - 560px);}
 .st-key-audit_trail [data-testid="stExpander"] {border:none !important; background:transparent !important;}
 .st-key-audit_trail [data-testid="stExpander"] details {border:none !important; background:transparent !important;}
 .st-key-audit_trail [data-testid="stExpander"] summary {
-  width:fit-content; background:#f4f6f8; border:1px solid #cbd5e1; border-radius:8px;
+  width:fit-content; background:#111827; border:1px solid #2b3648; border-radius:8px;
   padding:7px 12px 7px 14px; min-height:0; margin-top:22px;
 }
-.st-key-audit_trail [data-testid="stExpander"] summary:hover {border-color:#64748b;}
+.st-key-audit_trail [data-testid="stExpander"] summary:hover {border-color:#3b4a5f;}
 .st-key-audit_trail [data-testid="stExpander"] summary > span {
   display:flex; align-items:center; flex-direction:row-reverse; justify-content:flex-end; gap:10px;
 }
@@ -288,7 +287,7 @@ CSS = """
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .st-key-audit_trail [data-testid="stExpander"] summary p strong {
-  color:#1e293b; font-size:13.5px; font-weight:650; letter-spacing:0;
+  color:#e2e8f0; font-size:13.5px; font-weight:650; letter-spacing:0;
   font-family:-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 .st-key-audit_trail [data-testid="stExpander"] summary [data-testid="stIconMaterial"] {
@@ -298,11 +297,11 @@ CSS = """
 /* section headers inside the trail */
 .af-sec {
   display:flex; justify-content:space-between; align-items:baseline; gap:16px;
-  border-top:1px solid #e3e8ee; margin:34px 0 14px 0; padding-top:15px;
+  border-top:1px solid #1f2937; margin:34px 0 14px 0; padding-top:15px;
 }
 .af-sec-l {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:#64748b;
+  font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:#94a3b8;
 }
 .af-sec-r {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -310,7 +309,7 @@ CSS = """
 }
 /* the guard proof wraps instead of clipping mid-sentence */
 .af-rowno {
-  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:#64748b;
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:#94a3b8;
   margin-right:9px; font-variant-numeric:tabular-nums;
 }
 .af-ref {
@@ -318,41 +317,41 @@ CSS = """
 }
 /* the requirement rows: one list, numbered, each row in its own state colour */
 .af-cites {display:grid; grid-template-columns:1fr 1fr; column-gap:36px; margin-top:4px;}
-.af-cite {border-top:1px solid #e3e8ee; padding:11px 0 10px 0;}
+.af-cite {border-top:1px solid #1f2937; padding:11px 0 10px 0;}
 .af-cite-top {display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 .af-cite-q {
-  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:#64748b;
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:#94a3b8;
 }
 .af-cite-ov {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:10.5px;
   color:#64748b; margin-left:auto;
 }
-.af-cite-text {font-size:12.5px; color:#334155; line-height:1.45; margin-top:5px;}
-.af-cite-sub {font-size:11px; color:#64748b; margin-top:3px;}
+.af-cite-text {font-size:12.5px; color:#cbd5e1; line-height:1.45; margin-top:5px;}
+.af-cite-sub {font-size:11px; color:#94a3b8; margin-top:3px;}
 .af-result {margin:0; padding-top:0; border-top:none;}
 .af-result-lab {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:#64748b;
+  font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:#94a3b8;
 }
 .af-result-row {
   display:grid; grid-template-columns:repeat(3, minmax(120px, 1fr)); gap:1px;
-  margin-top:14px; background:#e3e8ee; border:1px solid #e3e8ee; border-radius:8px; overflow:hidden;
+  margin-top:14px; background:#1f2937; border:1px solid #1f2937; border-radius:8px; overflow:hidden;
 }
-.af-result-cell {background:#f4f6f8; padding:16px 18px;}
+.af-result-cell {background:#111827; padding:16px 18px;}
 .af-result-n {
   font-size:42px; font-weight:750; line-height:1.05; letter-spacing:-0.02em;
   font-variant-numeric:tabular-nums;
 }
-.af-result-cell.bad .af-result-n {color:#991b1b;}
-.af-result-cell.warn .af-result-n {color:#a16207;}
-.af-result-cell.ok .af-result-n {color:#166534;}
+.af-result-cell.bad .af-result-n {color:#f87171;}
+.af-result-cell.warn .af-result-n {color:#fbbf24;}
+.af-result-cell.ok .af-result-n {color:#4ade80;}
 .af-result-k {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#64748b; margin-top:6px;
+  font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#94a3b8; margin-top:6px;
 }
 .af-guard {
-  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color:#334155;
-  background:#eef2f6; border:1px solid #e3e8ee; border-left:2px solid #ef4444; border-radius:4px;
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color:#cbd5e1;
+  background:#0d1320; border:1px solid #1f2937; border-left:2px solid #ef4444; border-radius:4px;
   padding:8px 10px; margin:6px 0 4px 0; white-space:pre-wrap; word-break:break-word; line-height:1.5;
 }
 /* the uploader's size hint is a Streamlit default, not part of the ledger */
@@ -369,26 +368,26 @@ CSS = """
 /* ------------------------------------------------------------------ */
 [data-testid="stMainBlockContainer"] {
   background-image:
-    radial-gradient(620px 420px at 6% -2%, rgba(15,118,110,0.10), transparent 66%),
-    radial-gradient(680px 460px at 100% 8%, rgba(15,118,110,0.06), transparent 70%),
-    radial-gradient(560px 420px at 44% 100%, rgba(100,116,139,0.12), transparent 70%);
+    radial-gradient(620px 420px at 6% -2%, rgba(59,130,246,0.16), transparent 66%),
+    radial-gradient(680px 460px at 100% 8%, rgba(34,197,94,0.10), transparent 70%),
+    radial-gradient(560px 420px at 44% 100%, rgba(99,102,241,0.12), transparent 70%);
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
 .af-block-head {
   display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
-  padding:0 0 11px 0; margin:0 0 13px 0; border-bottom:1px solid rgba(15,23,42,0.08);
+  padding:0 0 11px 0; margin:0 0 13px 0; border-bottom:1px solid rgba(255,255,255,0.075);
 }
 .af-block-no {
   font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size:10.5px; letter-spacing:.18em; color:#64748b;
 }
 .af-block-t {
-  font-size:12.5px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; color:#0f172a;
+  font-size:12.5px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; color:#e8eef7;
 }
 .af-block-m {
   margin-left:auto; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size:10.5px; letter-spacing:.04em; color:#64748b; text-align:right;
+  font-size:10.5px; letter-spacing:.04em; color:#7b8aa0; text-align:right;
 }
 .st-key-blk_evidence, .st-key-blk_scorecard, .st-key-blk_requirements,
 .st-key-blk_checkpoint, .st-key-blk_result, .st-key-blk_founder,
@@ -396,14 +395,14 @@ CSS = """
   position:relative;
   border-radius:16px; padding:15px 18px 17px 18px; margin:0 0 14px 0;
   background-image:
-    radial-gradient(120% 78% at 10% -22%, rgba(255,255,255,0.85), transparent 62%),
-    linear-gradient(152deg, rgba(15,23,42,0.08) 0%, rgba(15,23,42,0.012) 46%, rgba(15,23,42,0.004) 100%);
-  background-color: rgba(255,255,255,0.92);
-  border:1px solid rgba(15,23,42,0.10);
+    radial-gradient(120% 78% at 10% -22%, rgba(150,200,255,0.10), transparent 62%),
+    linear-gradient(152deg, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.028) 46%, rgba(255,255,255,0.010) 100%);
+  background-color: rgba(12,18,30,0.52);
+  border:1px solid rgba(255,255,255,0.09);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.95),
-    inset 0 -1px 0 rgba(15,23,42,0.03),
-    0 20px 44px rgba(15,23,42,0.10);
+    inset 0 1px 0 rgba(255,255,255,0.11),
+    inset 0 -1px 0 rgba(255,255,255,0.035),
+    0 20px 44px rgba(0,0,0,0.40);
   backdrop-filter: blur(18px) saturate(132%);
   -webkit-backdrop-filter: blur(18px) saturate(132%);
 }
@@ -435,7 +434,7 @@ CSS = """
   .st-key-blk_checkpoint, .st-key-blk_result, .st-key-blk_founder,
   .st-key-blk_followup, .st-key-blk_outputs {
     border-radius:14px; padding:13px 13px 15px 13px; margin-bottom:12px;
-    background-color: rgba(255,255,255,0.94);
+    background-color: rgba(12,18,30,0.62);
     backdrop-filter: blur(12px) saturate(125%);
     -webkit-backdrop-filter: blur(12px) saturate(125%);
   }
@@ -446,8 +445,8 @@ CSS = """
   .af-card {min-height:0; padding:12px 13px;}
   .af-num {font-size:25px;}
   .af-rail, .af-rail.fp {grid-template-columns:1fr 1fr;}
-  .af-step {border-right:none; border-bottom:1px solid #e3e8ee; padding:9px 10px;}
-  .af-meta-bar .af-cell {flex:1 1 100%; border-right:none; border-bottom:1px solid #e3e8ee;}
+  .af-step {border-right:none; border-bottom:1px solid #1f2937; padding:9px 10px;}
+  .af-meta-bar .af-cell {flex:1 1 100%; border-right:none; border-bottom:1px solid #1f2937;}
   .af-meta-bar .af-cell:last-child {border-bottom:none;}
   .af-cites {
     grid-template-columns:1fr !important; grid-auto-flow:row !important;
@@ -466,7 +465,7 @@ CSS = """
     border-radius:5px 5px 0 0 !important;
   }
   [role="tablist"] button[aria-selected="true"] {
-    border-bottom:2px solid #0f766e; background:rgba(15,118,110,0.10);
+    border-bottom:2px solid #3b82f6; background:rgba(59,130,246,0.10);
   }
   .af-sec-r {text-align:left;}
   .af-lock {padding:14px 15px;}
@@ -474,8 +473,159 @@ CSS = """
   .af-quote {font-size:11px;}
   .af-guard {font-size:10.5px;}
 }
+/* ---------------------------------------------------------------- */
+/* The one control: sun and moon side by side, the live one filled.   */
+/* ---------------------------------------------------------------- */
+.stApp, [data-testid="stAppViewContainer"] {background-color:var(--af-bg) !important;}
+/* the header band sits on top of the page and would swallow the tap; the
+   controls inside it (sidebar handle) keep their own pointer events */
+[data-testid="stHeader"], [data-testid="stToolbar"] {pointer-events:none !important;}
+[data-testid="stHeader"] button, [data-testid="stHeader"] a,
+[data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapsedControl"] * {
+  pointer-events:auto !important;
+}
+.st-key-af_theme {display:flex; justify-content:flex-end; margin:0 0 2px 0; width:100% !important;}
+.st-key-af_theme [data-testid="stButtonGroup"] {
+  width:auto !important; gap:2px; padding:3px;
+  background:var(--af-seg-bg); border:1px solid var(--af-seg-border); border-radius:999px;
+}
+.st-key-af_theme button {
+  min-height:32px !important; padding:0 12px !important;
+  border:none !important; border-radius:999px !important; background:transparent !important;
+  box-shadow:none !important; color:var(--af-seg-ink) !important;
+}
+.st-key-af_theme button p {font-size:17px !important; line-height:1 !important; margin:0 !important; font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif !important;}
+.st-key-af_theme button[aria-pressed="true"], .st-key-af_theme button[aria-checked="true"],
+.st-key-af_theme button[kind*="Active"], .st-key-af_theme button[data-testid*="Active"] {
+  background:var(--af-seg-active) !important;
+}
+@media (max-width: 640px) {
+  .st-key-af_theme {margin:-2px 0 0 0;}
+  .st-key-af_theme button {min-height:36px !important; padding:0 15px !important;}
+  .st-key-af_theme button p {font-size:19px !important;}
+}
 </style>
 """
+
+_THEME_TOKENS_LIGHT = {
+ # page / surfaces
+ "#0b0f19": "#fbfcfd", "#111827": "#f4f6f8", "#0d1320": "#eef2f6", "#161e2e": "#eef2f6",
+ "#1f2937": "#e3e8ee", "#334155": "#cbd5e1", "#2b3648": "#cbd5e1", "#3b4a5f": "#64748b",
+ # ink
+ "#f1f5f9": "#0f172a", "#f8fafc": "#0b1220", "#e8eef7": "#0f172a", "#e2e8f0": "#1e293b",
+ "#cbd5e1": "#334155", "#94a3b8": "#64748b", "#64748b": "#64748b", "#7b8aa0": "#64748b",
+ # accent
+ "#3b82f6": "#0f766e",
+ # status: same families, role-swapped for a light surface
+ "#4ade80": "#166534", "#86efac": "#14532d", "#14532d": "#86efac", "#dcfce7": "#14532d",
+ "#166534": "#166534", "#071b11": "#dcfce7", "#072415": "#dcfce7", "#22c55e": "#22c55e",
+ "#fbbf24": "#a16207", "#fcd34d": "#78350f", "#78350f": "#fcd34d", "#291c07": "#fef3c7",
+ "#231806": "#fef3c7", "#fef3c7": "#78350f", "#92400e": "#92400e", "#f59e0b": "#f59e0b",
+ "#f87171": "#991b1b", "#fca5a5": "#7f1d1d", "#7f1d1d": "#fca5a5", "#2a0f14": "#fee2e2",
+ "#1a0c10": "#fee2e2", "#220b10": "#fee2e2", "#fee2e2": "#7f1d1d", "#991b1b": "#991b1b",
+ "#ef4444": "#ef4444",
+ # glass, hairlines, shadows, washes
+ "rgba(12,18,30,0.52)": "rgba(255,255,255,0.92)",
+ "rgba(12,18,30,0.62)": "rgba(255,255,255,0.94)",
+ "rgba(255,255,255,0.075)": "rgba(15,23,42,0.08)",
+ "rgba(255,255,255,0.09)": "rgba(15,23,42,0.10)",
+ "rgba(255,255,255,0.11)": "rgba(255,255,255,0.95)",
+ "rgba(255,255,255,0.035)": "rgba(15,23,42,0.03)",
+ "rgba(255,255,255,0.028)": "rgba(15,23,42,0.012)",
+ "rgba(255,255,255,0.010)": "rgba(15,23,42,0.004)",
+ "rgba(0,0,0,0.36)": "rgba(15,23,42,0.10)",
+ "rgba(0,0,0,0.40)": "rgba(15,23,42,0.10)",
+ "rgba(59,130,246,0.16)": "rgba(15,118,110,0.10)",
+ "rgba(59,130,246,0.10)": "rgba(15,118,110,0.10)",
+ "rgba(99,102,241,0.12)": "rgba(100,116,139,0.12)",
+ "rgba(34,197,94,0.10)": "rgba(15,118,110,0.06)",
+ "rgba(150,200,255,0.10)": "rgba(255,255,255,0.85)",
+ "rgba(74,222,128,0.10)": "rgba(34,197,94,0.14)",
+ "rgba(74,222,128,0.45)": "rgba(34,197,94,0.55)",
+ "rgba(251,191,36,0.10)": "rgba(245,158,11,0.16)",
+ "rgba(251,191,36,0.55)": "rgba(245,158,11,0.65)",
+ "rgba(248,113,113,0.10)": "rgba(239,68,68,0.12)",
+ "rgba(248,113,113,0.55)": "rgba(239,68,68,0.65)",
+}
+
+#: added on white only: the status tiles keep a trace of their own colour
+_CARD_TINT_MARKER = ".neutral {border-top-color:#cbd5e1;} .neutral .af-num {color:#1e293b;}"
+_CARD_TINT = "\n.af-card.ok {background:#f7fdf9;} .af-card.warn {background:#fffdf4;} .af-card.bad {background:#fff8f8;}"
+
+#: Streamlit's own theme variables plus the status inks, per theme
+_THEME_VARS = {
+ "light": (
+  "--background-color:#fbfcfd;--secondary-background-color:#f4f6f8;"
+  "--text-color:#0f172a;--primary-color:#0f766e;"
+  "--af-bg:#fbfcfd;--af-seg-bg:rgba(255,255,255,0.92);--af-seg-border:#cbd5e1;"
+  "--af-seg-active:#eef2f6;--af-seg-ink:#0f172a;"
+  "--af-ok-ink:#166534;--af-ok-wash:rgba(34,197,94,0.14);--af-ok-rule:rgba(34,197,94,0.55);"
+  "--af-warn-ink:#a16207;--af-warn-wash:rgba(245,158,11,0.16);--af-warn-rule:rgba(245,158,11,0.65);"
+  "--af-bad-ink:#991b1b;--af-bad-wash:rgba(239,68,68,0.12);--af-bad-rule:rgba(239,68,68,0.65);"
+ ),
+ "dark": (
+  "--background-color:#0b0f19;--secondary-background-color:#111827;"
+  "--text-color:#f1f5f9;--primary-color:#3b82f6;"
+  "--af-bg:#0b0f19;--af-seg-bg:rgba(255,255,255,0.06);--af-seg-border:rgba(255,255,255,0.14);"
+  "--af-seg-active:rgba(255,255,255,0.16);--af-seg-ink:#f1f5f9;"
+  "--af-ok-ink:#4ade80;--af-ok-wash:rgba(74,222,128,0.10);--af-ok-rule:rgba(74,222,128,0.45);"
+  "--af-warn-ink:#fbbf24;--af-warn-wash:rgba(251,191,36,0.10);--af-warn-rule:rgba(251,191,36,0.55);"
+  "--af-bad-ink:#f87171;--af-bad-wash:rgba(248,113,113,0.10);--af-bad-rule:rgba(248,113,113,0.55);"
+ ),
+}
+
+THEME_KEY = "af_theme"
+THEME_DEFAULT = "light"
+THEME_ICON = {"light": "\u2600\ufe0f", "dark": "\U0001f319"}
+
+
+def _swap_tokens(text: str, mapping: dict[str, str]) -> str:
+    """Rewrite whole colour tokens only. Every match is parked on a placeholder
+    first, so a value written by one rule is never picked up by the next."""
+    items = sorted(mapping.items(), key=lambda kv: -len(kv[0]))
+    held: dict[str, str] = {}
+    for i, (key, value) in enumerate(items):
+        token = f"\x00{i}\x00"
+        held[token] = value
+        if key.startswith("rgba"):
+            pattern = re.escape(key).replace(r"\ ", r"\s*").replace(",", r"\s*,\s*")
+        else:
+            pattern = re.escape(key) + r"(?![0-9a-fA-F])"
+        text = re.sub(pattern, token, text, flags=re.I)
+    for token, value in held.items():
+        text = text.replace(token, value)
+    return text
+
+
+def theme_css(theme: str) -> str:
+    """The whole sheet for one theme: Palette C on white, the original navy on dark.
+    Both carry the same structure, the same type and the same status colours."""
+    if theme == "dark":
+        css = CSS
+    else:
+        css = _swap_tokens(CSS, _THEME_TOKENS_LIGHT)
+        css = css.replace(_CARD_TINT_MARKER, _CARD_TINT_MARKER + _CARD_TINT, 1)
+    return css.replace("<style>", "<style>:root,.stApp{" + _THEME_VARS[theme] + "}", 1)
+
+
+def current_theme() -> str:
+    st.session_state.setdefault(THEME_KEY, THEME_DEFAULT)
+    return str(st.session_state[THEME_KEY])
+
+
+def theme_switch() -> None:
+    """Sun and moon, both on screen: the sun is the white ledger, the moon the dark one."""
+    def label(value: str) -> str:
+        return THEME_ICON.get(value, value)
+
+    control = getattr(st, "segmented_control", None)
+    if control is not None:
+        control("Ledger theme", list(THEME_ICON), format_func=label,
+                key=THEME_KEY, label_visibility="collapsed")
+    else:  # older Streamlit: same choice, same place
+        st.radio("Ledger theme", list(THEME_ICON), format_func=label,
+                 key=THEME_KEY, horizontal=True, label_visibility="collapsed")
+
 
 
 def pipeline_stepper(res: dict) -> None:
@@ -561,14 +711,15 @@ def tier_badge(result: dict | None) -> tuple[str, str]:
 
 VERDICT_WORDS: dict[str, tuple[str, str, str, str, str]] = {
     # gate -> (one word, tone, accent ink, radial wash, top rule)
-    "PASS": ("ELIGIBLE", "ok", "#166534",
-             "rgba(34,197,94,0.14)", "rgba(34,197,94,0.55)"),
-    "CONDITIONAL": ("CONDITIONAL", "warn", "#a16207",
-                    "rgba(245,158,11,0.16)", "rgba(245,158,11,0.65)"),
-    "FAIL": ("NOT ELIGIBLE", "bad", "#991b1b",
-             "rgba(239,68,68,0.12)", "rgba(239,68,68,0.65)"),
-    "NOT_ASSESSED": ("NOT ASSESSED", "bad", "#991b1b",
-                     "rgba(239,68,68,0.12)", "rgba(239,68,68,0.65)"),
+    # the colours are CSS variables, so the sun/moon switch repaints them with the page
+    "PASS": ("ELIGIBLE", "ok", "var(--af-ok-ink)",
+             "var(--af-ok-wash)", "var(--af-ok-rule)"),
+    "CONDITIONAL": ("CONDITIONAL", "warn", "var(--af-warn-ink)",
+                    "var(--af-warn-wash)", "var(--af-warn-rule)"),
+    "FAIL": ("NOT ELIGIBLE", "bad", "var(--af-bad-ink)",
+             "var(--af-bad-wash)", "var(--af-bad-rule)"),
+    "NOT_ASSESSED": ("NOT ASSESSED", "bad", "var(--af-bad-ink)",
+                     "var(--af-bad-wash)", "var(--af-bad-rule)"),
 }
 
 
@@ -1019,7 +1170,7 @@ def status_strip(res: dict) -> None:
     if stale:
         stale_cell = (
             '<div class="af-cell"><div class="af-k">Snapshot</div>'
-            '<div class="af-v" style="color:#a16207">STALE DATA WARNING'
+            '<div class="af-v" style="color:var(--af-warn-ink)">STALE DATA WARNING'
             f"<br><small>{stale}</small></div></div>"
         )
     else:
@@ -2714,7 +2865,8 @@ def main() -> None:
         layout="wide",
         initial_sidebar_state="collapsed",
     )
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(theme_css(current_theme()), unsafe_allow_html=True)
+    theme_switch()
 
     if pipeline is None:
         render_core_missing({"missing": [f"demo_replay.py ({PIPELINE_ERROR})"], "required": {}})
