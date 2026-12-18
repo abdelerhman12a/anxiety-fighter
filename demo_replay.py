@@ -92,6 +92,25 @@ REQUIRED_SYMBOLS: dict[str, tuple[str, ...]] = {
     "agent_core.audit": ("append_record", "render_markdown", "export"),
     "agent_core.forecast": ("resolve_blockers", "scenario_scores", "ev_of_applying"),
     "agent_core.drill": ("generate_questions",),
+    # The founder path above the audit. Listed here so a missing module is reported by
+    # core_report() as a contract gap instead of surfacing as a traceback in the panel.
+    # Only names that are unique across the core are listed: several modules export a
+    # `render_markdown`, and `_load_core` keeps the first registration, so listing it
+    # again here would say nothing and risk pointing at the wrong one.
+    "agent_core.matching": ("rank_programmes", "score_programme", "MatchRow", "Shortlist"),
+    "agent_core.brief": ("build_brief", "Brief"),
+    "agent_core.budget": ("propose", "plan_from_rulebook", "award_from_rulebook",
+                          "categories_from_rulebook", "BudgetPlan"),
+    "agent_core.business_model": ("build_sheet", "Sheet", "QUESTIONS"),
+    "agent_core.economics": ("compute", "criteria_checks", "read_inputs", "INPUTS"),
+    "agent_core.usecases": ("build_use_cases", "build_best_case", "UseCase", "BestCase"),
+    "agent_core.costs": ("compute", "parse_extra_lines", "INPUTS"),
+    "agent_core.scenarios": ("forecast", "default_probabilities", "OUTCOMES"),
+    "agent_core.refresh": ("fetch_rulebook", "diff_snapshots", "refresh_programme",
+                           "RefreshReport"),
+    "agent_core.followup": ("new_entry", "add", "update", "next_actions"),
+    "agent_core.founder_path": ("STAGES", "shortlist", "briefs", "budget_plan",
+                                "business_sheet", "write_text_if_unlocked"),
 }
 
 
@@ -120,10 +139,13 @@ def _load_core() -> None:
             _CORE_MISSING.append(f"{module_name}  ({type(exc).__name__}: {exc})")
             continue
         for name in names:
-            if hasattr(module, name):
-                _CORE[name] = getattr(module, name)
-            else:
+            if not hasattr(module, name):
                 _CORE_MISSING.append(f"{module_name}.{name}")
+                continue
+            # First registration wins. Two modules may export a name of the same kind
+            # (`render_markdown`); the audit's renderer must never be replaced by a
+            # later module's, or the audit report would silently become something else.
+            _CORE.setdefault(name, getattr(module, name))
 
 
 def core_report() -> dict:

@@ -36,6 +36,30 @@ except Exception as exc:  # pragma: no cover - only if the tree is incomplete
     pipeline = None
     PIPELINE_ERROR = f"{type(exc).__name__}: {exc}"
 
+# The founder path is a separate layer over the same core. It is imported on its own
+# so a missing module turns this section off with a readable message instead of
+# breaking the audit panel that already works.
+FOUNDER_PATH = None
+ECONOMICS = None
+COSTS = None
+SCENARIOS = None
+BRIEF = None
+BUDGET = None
+BUSINESS = None
+FOLLOWUP = None
+FOUNDER_PATH_ERROR: str | None = None
+try:
+    from agent_core import founder_path as FOUNDER_PATH
+    from agent_core import economics as ECONOMICS
+    from agent_core import costs as COSTS
+    from agent_core import scenarios as SCENARIOS
+    from agent_core import brief as BRIEF
+    from agent_core import budget as BUDGET
+    from agent_core import business_model as BUSINESS
+    from agent_core import followup as FOLLOWUP
+except Exception as exc:  # pragma: no cover - only if the layer is incomplete
+    FOUNDER_PATH_ERROR = f"{type(exc).__name__}: {exc}"
+
 CAIRO = "Africa/Cairo"
 PARIS = "Europe/Paris"
 
@@ -183,6 +207,12 @@ CSS = """
 .af-verdict.go   {background:#071b11; border-color:#166534; color:#dcfce7;}
 .af-verdict.cond {background:#231806; border-color:#92400e; color:#fef3c7;}
 .af-verdict.nogo {background:#220b10; border-color:#991b1b; color:#fee2e2;}
+/* Founder path: five stages, same cells as the audit rail */
+.af-rail.fp {grid-template-columns:repeat(7, minmax(96px, 1fr));}
+.af-ns {
+  font-size:11.5px; color:#fbbf24; font-style:italic;
+  border:1px dashed #78350f; border-radius:4px; padding:5px 8px; margin-top:6px;
+}
 </style>
 """
 
@@ -914,7 +944,1107 @@ def checkpoint_panel(res: dict) -> bool:
 
 
 # --------------------------------------------------------------------------- #
+# 0. founder path: match, brief, budget, business model (before the audit)
+#
+# The founder path is a reading layer over the same core. It ranks programmes,
+# re-reads the rulebook, proposes a budget and asks the founder about their own
+# business. It states no verdict and writes no file: every write below goes
+# through agent_core.checkpoint.assert_unlocked('export'), so the human
+# checkpoint still gates everything that leaves the app.
+# --------------------------------------------------------------------------- #
+FOUNDER_STAGES = (
+    ("01", "Match", "which programme first, and why"),
+    ("02", "Fund brief", "what it gives, wants, asks later"),
+    ("03", "Budget plan", "how the award would be spent"),
+    ("04", "Business model", "who pays, for what, at what margin"),
+    ("05", "Use cases", "what to paste, and the arithmetic best case"),
+    ("06", "Cost & odds", "what applying costs, and three outcomes"),
+    ("07", "Follow-up", "what went out, what came back"),
+)
+
+
+def _profile_for(profile_dict: dict, record: dict):
+    """The same profile the audit run uses for that programme, overrides included."""
+    profile = pipeline.construct(pipeline.core("FounderProfile"), dict(profile_dict))
+    return pipeline.profile_for_fixture(profile, record)
+
+
+def _bundle_key(profile_dict: dict, fixtures: list, force_fallback: bool) -> str:
+    import hashlib
+
+    payload = json.dumps(
+        [profile_dict, [str(f.get("programme_id")) for f in fixtures], bool(force_fallback)],
+        sort_keys=True, default=str,
+    )
+    return hashlib.md5(payload.encode("utf-8")).hexdigest()
+
+
+def _founder_bundle(fixtures: list, profile_dict: dict, force_fallback: bool):
+    """Every programme through the audit path once, plus the ranked shortlist.
+
+    The shortlist is scored by `agent_core.matching` on the same programmes the audit
+    produces, at each fixture's own as-of instant, so a row here and the scorecard
+    there can never disagree.
+    """
+    if FOUNDER_PATH is None or not fixtures:
+        return None
+    key = _bundle_key(profile_dict, fixtures, force_fallback)
+    cached = st.session_state.get("fp_bundle")
+    if isinstance(cached, dict) and cached.get("key") == key:
+        return cached
+    programmes, snapshots, profiles, as_of, names, scores = [], {}, {}, {}, {}, {}
+    for record in fixtures:
+        pid = str(record.get("programme_id"))
+        profile = _profile_for(profile_dict, record)
+        try:
+            result = pipeline.run_programme(profile, record,
+                                            force_fallback=bool(force_fallback))
+        except Exception as exc:
+            st.caption(f"{pid}: the audit path failed ({type(exc).__name__}: {exc})")
+            continue
+        programme = result["programme"]
+        programmes.append(programme)
+        snapshots[pid] = result["snapshot"]
+        profiles[pid] = profile
+        as_of[pid] = pipeline.to_utc(record.get("expected_as_of_utc"))
+        names[pid] = str(pipeline.g(programme, "name", default=record.get("name", pid)))
+        scores[pid] = dict(result.get("scores") or {})
+    if not programmes:
+        return None
+    try:
+        ranked = FOUNDER_PATH.shortlist(
+            profiles, programmes, as_of=as_of,
+            chunk_maps={pid: pipeline.source_map(snap) for pid, snap in snapshots.items()},
+        )
+    except Exception as exc:
+        st.warning(f"The shortlist could not be ranked: {type(exc).__name__}: {exc}")
+        ranked = None
+    bundle = {"key": key, "programmes": programmes, "snapshots": snapshots,
+              "profiles": profiles, "ranked": ranked, "names": names, "scores": scores,
+              "by_id": {str(pipeline.g(p, "programme_id", "id", default="")): p
+                        for p in programmes}}
+    st.session_state["fp_bundle"] = bundle
+    return bundle
+
+
+def _fp_tone(done: bool) -> str:
+    """Green when the stage has run, amber while it is still waiting on the founder."""
+    return "done" if done else "warn"
+
+
+def founder_rail(res: dict, bundle: dict | None) -> None:
+    """The founder path as a rail, in the same visual language as the audit stepper."""
+    state = res.get("state")
+    locked = bool(pipeline.g(pipeline.g(state, "checkpoint"), "locked", default=True))
+    ranked = (bundle or {}).get("ranked")
+    match_done = bool(ranked and len(ranked.rows))
+    followups = len(pipeline.g(state, "followups", default=[]) or [])
+    plans = [key for key in st.session_state if str(key).startswith("fp_plan_")]
+    answers = pipeline.g(state, "founder_path", default={}) or {}
+    business_done = bool((answers.get("business_model") or {}))
+    models = (answers.get("business_model") or {}) if isinstance(answers, dict) else {}
+    numbers = any(isinstance(model, dict) and
+                  any(str(model.get(key, "") or "").strip() for key in ECONOMICS.INPUT_KEYS)
+                  for model in models.values())
+    tones = [_fp_tone(match_done), _fp_tone(bool(bundle)), _fp_tone(bool(plans)),
+             _fp_tone(business_done), _fp_tone(business_done and numbers),
+             _fp_tone(business_done and numbers), _fp_tone(followups > 0)]
+    details = [
+        f"{len(ranked.rows)} ranked" if match_done else "no ranking",
+        "quotes only",
+        "editable plan" if plans else "not proposed yet",
+        "answered" if business_done else "not answered yet",
+        "arithmetic" if numbers else "needs your numbers",
+        "live" if numbers else "needs your numbers",
+        f"{followups} recorded",
+    ]
+    cells = []
+    for (number, label, _sub), tone, detail in zip(FOUNDER_STAGES, tones, details):
+        cells.append(
+            f'<div class="af-step {tone}"><span class="af-step-idx">{number}</span>'
+            f"<strong>{label}</strong>{detail}</div>"
+        )
+    st.markdown('<div class="af-rail fp">' + "".join(cells) + "</div>",
+                unsafe_allow_html=True)
+    st.caption(
+        "The founder path reads and asks; it never decides. A verdict, the action plan, "
+        "the drill and every file export stay behind the human checkpoint"
+        + (" (still locked on this run)." if locked else " (signed on this run).")
+    )
+
+
+def matching_panel(bundle: dict, res: dict, fixtures: list) -> None:
+    ranked = (bundle or {}).get("ranked")
+    st.markdown("#### Which programme first")
+    if ranked is None or not ranked.rows:
+        st.info("No shortlist yet: the ranking needs at least one programme with a rulebook.")
+        return
+    st.markdown("**Ranked on, in order:** " + " then ".join(ranked.basis) + ".")
+    st.caption(
+        "Every row is the core's own score for that programme, and every reason quotes the "
+        "sentence that decided it. This is a ranking, not a verdict: run the audit and sign "
+        "the checkpoint to get a GO / NO-GO."
+    )
+    fixture_ids = {str(f.get("programme_id")) for f in fixtures}
+    for row in ranked.rows:
+        with st.container(border=True):
+            head, metrics = st.columns([3, 2])
+            with head:
+                tone = {"PASS": "ok", "CONDITIONAL": "warn", "FAIL": "bad"}.get(
+                    row.eligibility, "neutral")
+                st.markdown(
+                    chip(f"RANK {row.rank}", "info")
+                    + chip(row.eligibility, tone)
+                    + f" **{html.escape(row.name)}**",
+                    unsafe_allow_html=True,
+                )
+                st.markdown(html.escape(row.rank_reason))
+                if row.deciding_quote:
+                    st.markdown(
+                        f'<div class="af-quote">[{html.escape(row.deciding_quote_id)}] '
+                        f"{html.escape(row.deciding_quote)}</div>",
+                        unsafe_allow_html=True,
+                    )
+                if row.deciding_note:
+                    st.caption(row.deciding_note)
+            with metrics:
+                hours = "no deadline" if row.hours_left is None else f"{row.hours_left:.1f} h"
+                st.markdown(
+                    cell("Fit", f"{row.fit:.2f}",
+                         f"[{row.f_low:.1f}, {row.f_high:.1f}] {row.band}")
+                    + cell("Time feasibility", f"{row.t_feas:.1f}",
+                           f"{row.hours_available:.1f} h vs {row.hours_required:.1f} h")
+                    + cell("Deadline", hours, html.escape(row.deadline_raw or "-")),
+                    unsafe_allow_html=True,
+                )
+            with st.expander("Why this rank", expanded=False):
+                st.markdown(f"- **Eligibility** - {row.eligibility_reason}")
+                st.markdown(f"- **Fit** - {row.fit_reason}")
+                st.markdown(f"- **Time** - {row.time_reason}")
+                st.markdown(f"- **Deadline** - {row.deadline_reason}")
+                if row.vs_previous:
+                    st.markdown(f"- **Against the row above** - {row.vs_previous}")
+            if row.programme_id in fixture_ids:
+                if st.button(f"Run the audit on {row.name}",
+                             key=f"fp_audit_{row.programme_id}"):
+                    record = next(f for f in fixtures
+                                  if str(f.get("programme_id")) == row.programme_id)
+                    try:
+                        _execute_run(_profile_dict_for_audit(res), record,
+                                     st.session_state.get("force_fallback", False))
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(f"{type(exc).__name__}: {exc}")
+
+
+def _profile_dict_for_audit(res: dict) -> dict:
+    profile = pipeline.g(res.get("state"), "profile")
+    if profile is None:
+        return dict(FARIS)
+    return {
+        "name": pipeline.g(profile, "name", default=FARIS["name"]),
+        "age": pipeline.g(profile, "age", default=FARIS["age"]),
+        "country": pipeline.g(profile, "country", default=FARIS["country"]),
+        "entity_type": pipeline.g(profile, "entity_type", default=FARIS["entity_type"]),
+        "enrolled_student": pipeline.g(profile, "enrolled_student", default=True),
+        "team_size": pipeline.g(profile, "team_size", default=1),
+        "hours_available": pipeline.g(profile, "hours_available", default=0.0),
+        "monthly_budget": pipeline.g(profile, "monthly_budget", default=0.0),
+        "evidence_items": {},
+    }
+
+
+def _programme_picker(bundle: dict, res: dict) -> str:
+    ids = [str(pipeline.g(p, "programme_id", "id", default="")) for p in bundle["programmes"]]
+    active = str((res.get("scores") or {}).get("programme_id", "") or "")
+    default = ids.index(active) if active in ids else 0
+    labels = [bundle["names"].get(pid, pid) for pid in ids]
+    chosen = st.selectbox("Programme", labels, index=default, key="fp_programme")
+    return ids[labels.index(chosen)]
+
+
+def _run_id(state) -> str:
+    return str(pipeline.g(state, "run_id", default="run"))
+
+
+def _gated_write_button(label: str, key: str, build) -> None:
+    """A write that only happens when the checkpoint is signed off.
+
+    The guard fires inside the core (`assert_unlocked('export')`) before any file is
+    opened, so a locked run leaves nothing behind. The button reports which happened.
+    """
+    if st.button(label, key=key):
+        try:
+            written = build()
+            st.success(f"Written to {written}")
+        except Exception as exc:
+            locked_type = pipeline.core("CheckpointLocked")
+            if isinstance(exc, locked_type):
+                st.error(
+                    "CHECKPOINT LOCKED - the founder path can be read, but nothing it "
+                    f"writes is available until a named human signs. ({exc})"
+                )
+            else:
+                st.error(f"{type(exc).__name__}: {exc}")
+
+
+def brief_panel(bundle: dict, pid: str) -> None:
+    programme = bundle["by_id"].get(pid)
+    snapshot = bundle["snapshots"].get(pid)
+    if programme is None:
+        st.info("Pick a programme above.")
+        return
+    st.markdown("#### Fund brief")
+    st.caption(
+        "What the fund gives, what it wants to know, what it will ask for later. Every "
+        "line is the rulebook's own sentence with its [R-xx]; anything the rulebook does "
+        "not say is listed as not stated."
+    )
+    brief = BRIEF.build_brief(programme, snapshot)
+    top = st.columns(3)
+    if brief.award:
+        top[0].markdown(
+            card("Award stated", f"{brief.award['amount']:,.0f} {brief.award['currency']}",
+                 f"quoted from [{brief.award['quote_id']}]"
+                 + (" / stated as a cap" if brief.award.get("is_cap") else ""), "ok"),
+            unsafe_allow_html=True)
+    else:
+        top[0].markdown(card("Award stated", "not stated",
+                             "the rulebook names no amount", "neutral"),
+                        unsafe_allow_html=True)
+    top[1].markdown(
+        card("Deadline", brief.deadline_raw or "not stated",
+             f"quoted from [{brief.deadline_quote_id}]" if brief.deadline_quote_id
+             else "no deadline sentence found", "neutral"),
+        unsafe_allow_html=True)
+    top[2].markdown(
+        card("Quoted lines", str(brief.quote_count),
+             f"{len(brief.not_stated)} section(s) not stated", "neutral"),
+        unsafe_allow_html=True)
+
+    st.markdown("**What the fund gives**")
+    give_cols = st.columns(4)
+    for column, (key, spec) in zip(give_cols, BRIEF.GIVES.items()):
+        lines = brief.gives.get(key) or []
+        with column:
+            st.markdown(f"`{spec['label']}`")
+            if not lines:
+                st.markdown('<div class="af-ns">not stated</div>', unsafe_allow_html=True)
+            for line in lines:
+                st.markdown(
+                    f'<div class="af-quote">[{html.escape(line.quote_id)}] '
+                    f"{html.escape(line.text)}</div>", unsafe_allow_html=True)
+
+    for label, lines in (("What it costs you", brief.costs),
+                         ("What it wants to know about you", brief.wants_to_know),
+                         ("What it will ask for later", brief.asks_later)):
+        st.markdown(f"**{label}**")
+        if not lines:
+            st.markdown('<div class="af-ns">not stated in this rulebook</div>',
+                        unsafe_allow_html=True)
+        for line in lines:
+            st.markdown(
+                f'<div class="af-quote">[{html.escape(line.quote_id)}] '
+                f"{html.escape(line.text)}</div>", unsafe_allow_html=True)
+
+    if brief.not_stated:
+        with st.expander(f"Not stated ({len(brief.not_stated)})", expanded=False):
+            for item in brief.not_stated:
+                st.markdown(f"- {item['statement']}")
+
+    _gated_write_button(
+        label="Write the fund brief to runs/", key=f"fp_brief_write_{pid}",
+        build=lambda: FOUNDER_PATH.export_brief(
+            pipeline.g(bundle.get("state"), "checkpoint"), brief,
+            Path("runs") / _run_id(bundle.get("state")) / f"{pid}_brief.md"),
+    )
+
+
+def budget_panel(bundle: dict, pid: str, res: dict) -> None:
+    programme = bundle["by_id"].get(pid)
+    snapshot = bundle["snapshots"].get(pid)
+    if programme is None:
+        st.info("Pick a programme above.")
+        return
+    st.markdown("#### Budget plan")
+    st.caption(
+        "A proposal across the fund's own cost categories. Each line quotes the sentence "
+        "that allows it, the total reconciles to the award, and a category the rulebook "
+        "does not name is never treated as allowed. A plan for a human to edit, not a "
+        "commitment."
+    )
+    stated = BUDGET.award_from_rulebook(programme, snapshot)
+    detected = BUDGET.categories_from_rulebook(programme, snapshot)
+    currency_default = ((stated or {}).get("currency")
+                        or BUDGET.currency_from_rulebook(programme, snapshot) or "EUR")
+    amount_default = float((stated or {}).get("amount") or 0.0)
+
+    left, right = st.columns([2, 1])
+    amount = left.number_input(
+        "Award amount to plan against", min_value=0.0, max_value=10_000_000.0,
+        value=amount_default, step=100.0, key=f"fp_award_{pid}",
+        help=("Pre-filled from the rulebook when it states an amount; otherwise this is "
+              "your own figure and the plan says so."),
+    )
+    currency = right.text_input("Currency", value=currency_default, key=f"fp_cur_{pid}")
+
+    weights = {}
+    eligible = {}
+    if detected:
+        st.markdown("**Cost categories the rulebook names**")
+        for item in detected:
+            row = st.columns([3, 1, 1])
+            row[0].markdown(
+                f"`{item['name']}` "
+                + (", ".join(f"[{q}]" for q in item["rule_quote_ids"]) or ""))
+            eligible[item["name"]] = row[1].checkbox(
+                "eligible", value=bool(item["eligible"]), key=f"fp_el_{pid}_{item['name']}")
+            weights[item["name"]] = row[2].number_input(
+                "weight", min_value=0.0, max_value=100.0, value=float(item["weight"]),
+                step=1.0, key=f"fp_w_{pid}_{item['name']}")
+    else:
+        st.info(
+            "This rulebook names no cost category, so nothing can be quoted as allowed. "
+            "Add your own below, or ask the funder which categories it funds."
+        )
+
+    extras = st.text_input(
+        "Your own categories (comma separated)",
+        value=st.session_state.get(f"fp_extra_{pid}", ""), key=f"fp_extra_{pid}",
+        help="Anything you add has no rule behind it unless you tick the box below.",
+    )
+    allow_unquoted = st.checkbox(
+        "Allocate to categories the rulebook does not name",
+        value=False, key=f"fp_allow_{pid}",
+        help="Off by default: a line with no rule gets zero. On: the line is marked as "
+             "your own choice, still with no rule quoted.",
+    )
+
+    def _categories() -> list:
+        out = []
+        for item in detected:
+            out.append({"name": item["name"],
+                        "eligible": eligible.get(item["name"], item["eligible"]),
+                        "weight": weights.get(item["name"], 1.0),
+                        "rule_quote_ids": item["rule_quote_ids"],
+                        "rule_quotes": item["rule_quotes"]})
+        for name in [x.strip() for x in str(extras or "").split(",") if x.strip()]:
+            out.append({"name": name, "eligible": True, "weight": 1.0})
+        return out
+
+    def _plan():
+        return BUDGET.propose(
+            amount, _categories(), currency=currency,
+            general_rules=BUDGET.general_budget_rules(programme, snapshot),
+            award_quote_id=str((stated or {}).get("quote_id") or ""),
+            award_quote=str((stated or {}).get("quote") or ""),
+            award_is_cap=bool((stated or {}).get("is_cap")),
+            allow_unquoted=allow_unquoted,
+        )
+
+    # The plan is recomputed whenever an input changes, so the total on screen is always
+    # the total for the amount, the weights and the categories above it - never a plan
+    # left over from the previous numbers.
+    signature = json.dumps([amount, currency, _categories(), bool(allow_unquoted)],
+                           sort_keys=True, default=str)
+    stored_plan = st.session_state.get(f"fp_plan_{pid}")
+    if st.button("Propose plan", key=f"fp_plan_btn_{pid}"):
+        stored_plan = {"signature": signature, "plan": _plan()}
+        st.session_state[f"fp_plan_{pid}"] = stored_plan
+    if not isinstance(stored_plan, dict) or stored_plan.get("signature") != signature:
+        stored_plan = {"signature": signature, "plan": _plan()}
+        st.session_state[f"fp_plan_{pid}"] = stored_plan
+    plan = stored_plan["plan"]
+
+    tone = "ok" if plan.reconciles else "warn"
+    st.markdown(
+        card("Total allocated", f"{plan.total:,.2f} {plan.currency or ''}",
+             f"reconciles to {plan.award_amount:,.2f}"
+             + ("" if plan.reconciles else " - NO"), tone),
+        unsafe_allow_html=True,
+    )
+    rows = []
+    for line in plan.lines:
+        rows.append({
+            "category": line.category,
+            "amount": f"{line.amount:,.2f}",
+            "share": f"{line.share_pct:.1f}%",
+            "status": line.status,
+            "rule": ", ".join(line.rule_quote_ids) or "-",
+        })
+    if rows:
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+    for line in plan.lines:
+        for quote_id, quote in zip(line.rule_quote_ids, line.rule_quotes):
+            st.markdown(
+                f'<div class="af-quote"><b>{html.escape(line.category)}</b> '
+                f"[{html.escape(quote_id)}] {html.escape(quote)}</div>",
+                unsafe_allow_html=True)
+        if line.note:
+            st.caption(f"{line.category}: {line.note}")
+    for note in plan.notes:
+        st.caption(f"plan note: {note}")
+
+    _gated_write_button(
+        label="Write the budget plan to runs/", key=f"fp_budget_write_{pid}",
+        build=lambda: FOUNDER_PATH.export_budget(
+            pipeline.g(res.get("state"), "checkpoint"), plan,
+            Path("runs") / _run_id(res.get("state")) / f"{pid}_budget.md",
+            str(pipeline.g(programme, "name", default=""))),
+    )
+
+
+def business_model_panel(bundle: dict, pid: str, res: dict) -> None:
+    programme = bundle["by_id"].get(pid)
+    snapshot = bundle["snapshots"].get(pid)
+    if programme is None:
+        st.info("Pick a programme above.")
+        return
+    state = res.get("state")
+    st.markdown("#### Business model")
+    st.caption(
+        "A fixed set of questions, answered by you, laid out against the fund's own "
+        "criteria. Nothing here is generated: an unanswered question stays unanswered."
+    )
+    stored = FOUNDER_PATH.answers_for(state, pid)
+    with st.form(f"fp_bm_form_{pid}"):
+        answers = {}
+        for spec in BUSINESS.QUESTIONS:
+            answers[spec["id"]] = st.text_area(
+                spec["question"], value=stored.get(spec["id"], ""), height=80,
+                key=f"fp_bm_{pid}_{spec['id']}")
+        answers.update(numbers_block(pid, stored))
+        saved = st.form_submit_button("Save my answers and numbers")
+    if saved:
+        try:
+            ECONOMICS.read_inputs(answers)
+        except ValueError as exc:
+            st.error(f"Not saved: {exc}")
+            saved = False
+    if saved:
+        try:
+            FOUNDER_PATH.record_answers(state, pid, answers)
+            st.session_state["af_note"] = (
+                "business-model answers and numbers saved on the run state")
+            st.rerun()
+        except Exception as exc:
+            st.error(f"{type(exc).__name__}: {exc}")
+
+    sheet = BUSINESS.build_sheet(programme, answers=stored, snapshot=snapshot)
+    st.markdown(
+        f"**Answered {sheet.answered} of {len(sheet.rows)}**"
+        + (" - still open: " + ", ".join(
+            BUSINESS.QUESTION_LABELS.get(key, key) for key in sheet.unanswered)
+           if sheet.unanswered else "")
+    )
+
+    currency = (st.session_state.get(f"fp_cur_{pid}")
+                or BUDGET.currency_from_rulebook(programme, snapshot) or "")
+    economics_block(pid, stored, currency)
+    criteria_block(pid, programme, stored, snapshot, currency)
+    for row in sheet.rows:
+        with st.container(border=True):
+            st.markdown(f"**{row.question}**")
+            if row.answered:
+                st.markdown(f"> {row.answer}")
+            else:
+                st.markdown('<div class="af-ns">not answered yet</div>',
+                            unsafe_allow_html=True)
+            if row.criteria:
+                st.caption("The fund asks about this in "
+                           + ", ".join(f"[{c.quote_id}]" for c in row.criteria))
+                for criterion in row.criteria[:2]:
+                    st.markdown(
+                        f'<div class="af-quote">[{html.escape(criterion.quote_id)}] '
+                        f"{html.escape(criterion.text)}</div>", unsafe_allow_html=True)
+            else:
+                st.caption("The rulebook does not ask about this directly.")
+
+    _gated_write_button(
+        label="Write the business-model sheet to runs/", key=f"fp_bm_write_{pid}",
+        build=lambda: FOUNDER_PATH.export_business_sheet(
+            pipeline.g(state, "checkpoint"), sheet,
+            Path("runs") / _run_id(state) / f"{pid}_business_model.md"),
+    )
+
+
+def founder_path_section(res: dict, fixtures: list, profile_dict: dict,
+                         force_fallback: bool) -> None:
+    """Everything a founder needs before applying, above the audit."""
+    st.subheader("Founder path")
+    if FOUNDER_PATH is None:
+        st.warning(
+            "The founder-path modules are not importable, so this section is off. "
+            f"({FOUNDER_PATH_ERROR}) The audit below is unaffected."
+        )
+        return
+    bundle = _founder_bundle(fixtures, profile_dict, force_fallback)
+    if bundle is None:
+        st.info("Add a fixture or paste a rulebook to start the founder path.")
+        return
+    bundle["state"] = res.get("state")
+    founder_rail(res, bundle)
+
+    pid = _programme_picker(bundle, res)
+    refresh_panel(bundle, pid, res)
+    tabs = st.tabs([
+        "01 Matching",
+        "02 Fund brief",
+        "03 Budget plan",
+        "04 Business model",
+        "05 Use cases & best case",
+        "06 Cost & odds",
+    ])
+    with tabs[0]:
+        matching_panel(bundle, res, fixtures)
+    with tabs[1]:
+        brief_panel(bundle, pid)
+    with tabs[2]:
+        budget_panel(bundle, pid, res)
+    with tabs[3]:
+        business_model_panel(bundle, pid, res)
+    with tabs[4]:
+        use_cases_panel(bundle, pid, res)
+    with tabs[5]:
+        costs_and_odds_panel(bundle, pid, res)
+
+
+def followup_panel(res: dict) -> None:
+    """The tracker that runs after the audit. Local state only: no email, no accounts."""
+    state = res.get("state")
+    st.subheader("Follow-up")
+    st.caption(
+        "What was submitted, when, to whom, what is next and when, and what came back. "
+        "Stored on the run state and saved in state.json with everything else. This tool "
+        "sends no email and touches no account."
+    )
+    if FOLLOWUP is None:
+        st.warning(
+            "The founder-path modules are not importable, so the tracker is off. "
+            f"({FOUNDER_PATH_ERROR})"
+        )
+        return
+    if state is None:
+        st.info("Run the audit first: the tracker is stored on the run.")
+        return
+    rows = FOLLOWUP.to_rows(state)
+    if rows:
+        st.dataframe([{key: row[key] for key in ("programme", "submitted", "to",
+                                                 "next_action", "due", "feedback")}
+                      for row in rows],
+                     use_container_width=True, hide_index=True)
+    else:
+        st.info("Nothing recorded yet. Add the first submission below.")
+
+    actions = FOLLOWUP.next_actions(state)
+    overdue = [row for row in actions if row["overdue"]]
+    if overdue:
+        st.warning(
+            "Overdue: " + "; ".join(
+                f"{row['programme_name'] or row['programme_id']} - {row['next_action']} "
+                f"(due {row['next_action_due']}, {abs(row['days_left'])} day(s) late)"
+                for row in overdue)
+        )
+
+    programmes = list((st.session_state.get("fp_bundle") or {}).get("names", {}).items())
+    active = str((res.get("scores") or {}).get("programme_id", "") or "")
+    if active in [pid for pid, _ in programmes]:
+        programmes.sort(key=lambda item: item[0] != active)
+    with st.form("fp_followup_form"):
+        if programmes:
+            labels = [name for _, name in programmes]
+            chosen = st.selectbox("Programme", labels)
+            programme_id = programmes[labels.index(chosen)][0]
+        else:
+            programme_id = st.text_input("Programme id", value="")
+            chosen = programme_id
+        submitted_at = st.text_input("Submitted on (YYYY-MM-DD)", value="",
+                                     placeholder="2026-12-18")
+        submitted_to = st.text_input("Submitted to", value="",
+                                     placeholder="portal / person / address")
+        next_action = st.text_input("Next action", value="")
+        next_due = st.text_input("Next action due (YYYY-MM-DD)", value="",
+                                 placeholder="2027-01-05")
+        feedback = st.text_area("Feedback received", value="", height=70)
+        recorded = st.form_submit_button("Record this submission")
+    if recorded:
+        try:
+            entry = FOLLOWUP.new_entry(
+                programme_id, programme_name=chosen, submitted_at=submitted_at,
+                submitted_to=submitted_to, next_action=next_action,
+                next_action_due=next_due, feedback=feedback)
+            FOLLOWUP.add(state, entry)
+            st.success(f"Recorded {entry.entry_id}.")
+            st.rerun()
+        except Exception as exc:
+            st.error(f"{type(exc).__name__}: {exc}")
+
+    if rows:
+        with st.expander("Remove an entry", expanded=False):
+            target = st.selectbox("Entry", [row["entry_id"] for row in rows],
+                                  key="fp_followup_delete")
+            if st.button("Remove", key="fp_followup_remove"):
+                FOLLOWUP.remove(state, target)
+                st.rerun()
+        _gated_write_button(
+            label="Write the follow-up tracker to runs/", key="fp_followup_write",
+            build=lambda: FOUNDER_PATH.export_followups(
+                pipeline.g(state, "checkpoint"), state,
+                Path("runs") / _run_id(state) / "followups.md"),
+        )
+
+
+# --------------------------------------------------------------------------- #
+# 0b. the numbers, the use cases and the best case
+# --------------------------------------------------------------------------- #
+def numbers_block(pid: str, stored: dict) -> dict:
+    """The four numbers the arithmetic runs on. Text inputs, so an empty one stays empty.
+
+    A blank box is not a zero: it is an input the founder has not answered, and every
+    figure that needs it is reported as blocked instead of being computed from a guess.
+    """
+    st.markdown("**Your numbers** (every figure below is computed from these)")
+    columns = st.columns(4)
+    raw = {}
+    for column, spec in zip(columns, ECONOMICS.INPUTS):
+        raw[spec["key"]] = column.text_input(
+            spec["label"], value=str(stored.get(spec["key"], "") or ""),
+            placeholder=f"e.g. {spec['example']:g}", key=f"fp_num_{pid}_{spec['key']}",
+            help="Your own assumption, not a market figure. Leave it empty and the "
+                 "calculations that need it say so.")
+    return raw
+
+
+def economics_block(pid: str, answers: dict, currency: str) -> dict:
+    """The computed figures, what is blocked, and the fund's own bars beside them."""
+    computed = FOUNDER_PATH.economics(answers, currency=currency)
+    figures = computed["figures"]
+    computed_count = sum(1 for figure in figures if figure["status"] == "computed")
+    st.markdown(f"**Computed from your numbers** {chip(str(computed_count), 'ok')} "
+                f"{chip(str(len(computed['blocked'])), 'warn') if computed['blocked'] else ''}",
+                unsafe_allow_html=True)
+    rows = []
+    for figure in figures:
+        rows.append({
+            "figure": figure["label"],
+            "value": (f"{figure['value']:,.2f}" if figure["status"] == "computed"
+                      else "blocked"),
+            "unit": figure["unit"],
+            "formula": figure["formula"] or figure["reason"],
+            "basis": figure["basis"],
+        })
+    st.dataframe(rows, use_container_width=True, hide_index=True)
+    for figure in computed["blocked"]:
+        if figure["missing"]:
+            st.caption(
+                f"{figure['label']} is blocked: needs "
+                + ", ".join(ECONOMICS.INPUT_LABELS.get(key, key) for key in figure["missing"])
+                + f" ({figure['reason']}).")
+        else:
+            st.caption(f"{figure['label']} is blocked: {figure['reason']}.")
+    return computed
+
+
+def criteria_block(pid: str, programme, answers: dict, snapshot, currency: str) -> None:
+    """Every fund rule that sets a bar, with the founder's number beside it."""
+    checks = FOUNDER_PATH.criteria(programme, answers, snapshot=snapshot,
+                                   currency=currency)
+    st.markdown("**The fund's own bars, beside your number**")
+    if not checks:
+        st.markdown('<div class="af-ns">this rulebook states no revenue, customer or '
+                    'timeline bar this tool can compare</div>', unsafe_allow_html=True)
+        return
+    for check in checks:
+        with st.container(border=True):
+            tone = ("ok" if check.clears else "bad") if check.clears is not None else "warn"
+            verdict = ("clears" if check.clears else "does not clear") \
+                if check.clears is not None else check.status
+            st.markdown(chip(f"[{check.quote_id}]", "neutral") + chip(verdict, tone)
+                        + f" **{check.kind}**", unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="af-quote">[{html.escape(check.quote_id)}] '
+                f"{html.escape(check.quote)}</div>", unsafe_allow_html=True)
+            st.markdown(html.escape(check.arithmetic))
+            if check.what_must_be_true:
+                st.caption(f"what has to be true: {check.what_must_be_true}")
+            st.caption(f"basis: {check.basis}")
+
+
+def use_cases_panel(bundle: dict, pid: str, res: dict) -> None:
+    programme = bundle["by_id"].get(pid)
+    snapshot = bundle["snapshots"].get(pid)
+    state = res.get("state")
+    if programme is None:
+        st.info("Pick a programme above.")
+        return
+    st.markdown("#### Use cases and the best case")
+    st.caption(
+        "Use cases are drawn from the rulebook's own language plus your own answers, and "
+        "each one is a suggestion to edit, not a claim. The best case is arithmetic: what "
+        "the award buys, what is due when, and what your numbers reach by the rulebook's "
+        "own milestone."
+    )
+    answers = FOUNDER_PATH.answers_for(state, pid)
+    currency = (st.session_state.get(f"fp_cur_{pid}")
+                or BUDGET.currency_from_rulebook(programme, snapshot) or "")
+    award = st.session_state.get(f"fp_award_{pid}")
+    cases = FOUNDER_PATH.use_cases(programme, answers, snapshot=snapshot,
+                                   currency=currency)
+    st.markdown(f"**Use cases** {chip(str(len(cases)), 'info')}", unsafe_allow_html=True)
+    if not cases:
+        st.info("The rulebook names nothing this tool can turn into a use case.")
+    for index, item in enumerate(cases, start=1):
+        with st.container(border=True):
+            tone = "bad" if item.status == "blocked" else "warn"
+            st.markdown(chip(f"{index}", "neutral") + chip(item.status, tone)
+                        + chip(f"[{item.rule_quote_id}]", "neutral"),
+                        unsafe_allow_html=True)
+            if item.sentence:
+                st.markdown(f"> {item.sentence}")
+            else:
+                st.markdown('<div class="af-ns">blocked: no sentence yet</div>',
+                            unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="af-quote">[{html.escape(item.rule_quote_id)}] '
+                f"{html.escape(item.rule_quote)}</div>", unsafe_allow_html=True)
+            if item.note:
+                st.caption(item.note)
+
+    case = FOUNDER_PATH.best_case(programme, answers, award_amount=award,
+                                  snapshot=snapshot, currency=currency)
+    st.markdown("**Best case**")
+    cards = st.columns(3)
+    cards[0].markdown(
+        card("Award in", f"{case.award_amount:,.2f} {case.currency}".strip(),
+             "from the rulebook, or the amount you typed", "neutral"),
+        unsafe_allow_html=True)
+    cards[1].markdown(
+        card("Milestones", str(len(case.milestones)),
+             "dates the rulebook itself sets" if case.milestones else "none stated",
+             "neutral"),
+        unsafe_allow_html=True)
+    cards[2].markdown(
+        card("Blocked", str(len(case.blocked)),
+             "what the numbers cannot reach yet" if case.blocked else "nothing blocked",
+             "warn" if case.blocked else "ok"),
+        unsafe_allow_html=True)
+
+    if case.buys:
+        st.markdown("**What the award buys**")
+        st.dataframe([{"category": row["category"],
+                       "amount": f"{row['amount']:,.2f}",
+                       "rule": row["rule_quote_id"] or "-"} for row in case.buys],
+                     use_container_width=True, hide_index=True)
+    if case.deliverables:
+        st.markdown("**What you have to deliver, and by when**")
+        st.dataframe([{"deliverable": row["text"][:120], "stage": row["stage"],
+                       "due": row["due"] or "-", "rule": row["quote_id"],
+                       "note": row["note"]} for row in case.deliverables],
+                     use_container_width=True, hide_index=True)
+    for milestone in case.milestones:
+        st.markdown(
+            f"- Milestone **{milestone['label']}** within {milestone['months']} months"
+            + (f", by {milestone['date']}" if milestone["date"] else "")
+            + f" ([{milestone['quote_id']}]) - {milestone['arithmetic']}")
+    if case.projection:
+        st.markdown("**What your numbers reach by then**")
+        st.dataframe([{"projection": row["label"], "value": f"{row['value']:,.2f}",
+                       "formula": row["formula"], "basis": row["basis"]}
+                      for row in case.projection],
+                     use_container_width=True, hide_index=True)
+    for row in case.blocked:
+        st.caption(
+            f"blocked: {row['reason']}"
+            + (f" (missing: {', '.join(row['missing'])})" if row["missing"] else ""))
+    st.markdown(
+        "**After the programme** - "
+        + (f"[{case.next_round['quote_id']}] {case.next_round['quote']}"
+           if case.next_round.get("stated") else "not stated in the rulebook"),
+    )
+    st.caption(case.next_round.get("note", ""))
+    for note in case.notes:
+        st.caption(note)
+
+    _gated_write_button(
+        label="Write the use cases and best case to runs/", key=f"fp_uc_write_{pid}",
+        build=lambda: FOUNDER_PATH.export_use_cases(
+            pipeline.g(state, "checkpoint"), cases, case,
+            Path("runs") / _run_id(state) / f"{pid}_use_cases.md",
+            str(pipeline.g(programme, "name", default=""))),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 0c. refresh the rulebook, then the cost and the odds
+# --------------------------------------------------------------------------- #
+def refresh_panel(bundle: dict, pid: str, res: dict) -> None:
+    """Re-read the programme's own source URL and say what changed, if anything."""
+    programme = bundle["by_id"].get(pid)
+    if programme is None:
+        return
+    source_url = str(pipeline.g(programme, "source_url", default="") or "")
+    with st.expander("Refresh this rulebook from its source URL", expanded=False):
+        st.caption(
+            "One page, plain HTTP, no key and no login. The page is re-read, its "
+            "sentences are compared with the snapshot this run was scored on, and any "
+            "[R-xx] that moved is named along with what it does to the scores. If the "
+            "page cannot be read, the old snapshot stays and its age is shown."
+        )
+        url = st.text_input("Source URL", value=source_url, key=f"fp_refresh_url_{pid}")
+        checked = st.session_state.get(f"fp_refresh_{pid}")
+        if st.button("Check the source now", key=f"fp_refresh_btn_{pid}"):
+            profile = bundle["profiles"].get(pid) or _profile_for(_profile_dict_for_audit(res),
+                                                                  {})
+            with st.spinner("Fetching the page"):
+                checked = FOUNDER_PATH.refresh(programme, profile, url=url,
+                                               snapshot=bundle["snapshots"].get(pid))
+            st.session_state[f"fp_refresh_{pid}"] = checked
+        if checked is None:
+            st.caption(
+                f"Snapshot on this run: fetched "
+                f"{pipeline.iso(pipeline.g(bundle['snapshots'].get(pid), 'fetched_at_utc'))}"
+                + " - nothing has been re-checked yet."
+            )
+            return
+        tone = {"changed": "bad", "no change": "ok", "fetched": "ok"}.get(
+            str(checked.status), "warn")
+        st.markdown(chip(str(checked.status).upper(), tone)
+                    + (chip(f"HTTP {checked.http_status}", "neutral")
+                       if checked.http_status else ""), unsafe_allow_html=True)
+        st.markdown(f"- URL: `{checked.url or '(none)'}`")
+        if checked.old_age_days is not None:
+            st.markdown(f"- Snapshot age before this check: {checked.old_age_days} day(s)")
+        if checked.note:
+            st.markdown(f"- {checked.note}")
+        if checked.is_change:
+            st.markdown("**What changed**")
+            for item in checked.changes.get("changed", []):
+                st.markdown(f"- `[{item['old_id']}]` reworded to `[{item['new_id']}]` "
+                            f"(similarity {item['similarity']})")
+                st.markdown(f'<div class="af-quote">before: '
+                            f"{html.escape(item['old_text'])}</div>", unsafe_allow_html=True)
+                st.markdown(f'<div class="af-quote">after: '
+                            f"{html.escape(item['new_text'])}</div>", unsafe_allow_html=True)
+            for item in checked.changes.get("removed", []):
+                st.markdown(f"- `[{item['id']}]` removed: {html.escape(item['text'])}")
+            for item in checked.changes.get("added", []):
+                st.markdown(f"- `[{item['id']}]` added: {html.escape(item['text'])}")
+            before, after = checked.score_before, checked.score_after
+            st.markdown(
+                cell("Gate before", str(before.get("gate", "-")), "")
+                + cell("Gate after", str(after.get("gate", "-")), "")
+                + cell("F_prog before", f"{float(before.get('f_prog') or 0):.2f}", "")
+                + cell("F_prog after", f"{float(after.get('f_prog') or 0):.2f}", ""),
+                unsafe_allow_html=True,
+            )
+            if checked.affected_rows:
+                st.markdown("**Rows a human has to look at again**")
+                for row in checked.affected_rows:
+                    st.markdown(f"- `{row['row_id']}` `[{row['quote_id']}]` "
+                                f"{row['kind']}: {row['what']}")
+        _gated_write_button(
+            label="Write the refresh report to runs/", key=f"fp_refresh_write_{pid}",
+            build=lambda: FOUNDER_PATH.export_refresh(
+                pipeline.g(res.get("state"), "checkpoint"), checked,
+                Path("runs") / _run_id(res.get("state")) / f"{pid}_refresh.md",
+                str(pipeline.g(programme, "name", default=""))),
+        )
+
+
+def costs_and_odds_panel(bundle: dict, pid: str, res: dict) -> None:
+    """What applying costs, and the three outcomes with their expected value."""
+    programme = bundle["by_id"].get(pid)
+    snapshot = bundle["snapshots"].get(pid)
+    state = res.get("state")
+    if programme is None:
+        st.info("Pick a programme above.")
+        return
+    st.markdown("#### What it costs, and the odds")
+    st.caption(
+        "Cost, not price: what you expect to spend to apply, itemised and editable. Then "
+        "three named outcomes with the probability you give each one, and the expected "
+        "value across all three. Everything below recomputes as you change a number."
+    )
+    currency = (st.session_state.get(f"fp_cur_{pid}")
+                or BUDGET.currency_from_rulebook(programme, snapshot) or "")
+    stored = FOUNDER_PATH.answers_for(state, pid)
+
+    st.markdown("**What applying costs you**")
+    columns = st.columns(4)
+    cost_answers = {}
+    for column, spec in zip(columns, COSTS.INPUTS):
+        cost_answers[spec["key"]] = column.text_input(
+            spec["label"], value=str(stored.get(spec["key"], "") or ""),
+            placeholder=f"e.g. {spec['example']:g}", key=f"fp_cost_{pid}_{spec['key']}")
+    compliance_key = COSTS.COMPLIANCE_INPUT["key"]
+    cost_answers[compliance_key] = st.text_input(
+        COSTS.COMPLIANCE_INPUT["label"],
+        value=str(stored.get(compliance_key, "") or ""),
+        placeholder="e.g. 0 - counted only in the winning case, never in the cost to apply",
+        key=f"fp_cost_{pid}_{compliance_key}")
+    extras_text = st.text_area(
+        "Any other line, one per line as 'label = amount'", value="", height=70,
+        key=f"fp_cost_extra_{pid}", placeholder="visa fee = 60")
+    extra_lines = []
+    extras_error = ""
+    if str(extras_text or "").strip():
+        try:
+            extra_lines = COSTS.parse_extra_lines(extras_text)
+        except ValueError as exc:
+            extras_error = str(exc)
+
+    award = st.session_state.get(f"fp_award_{pid}")
+    if award in (None, ""):
+        stated = BUDGET.award_from_rulebook(programme, snapshot)
+        award = float((stated or {}).get("amount") or 0.0)
+    costs = FOUNDER_PATH.costs(cost_answers, currency=currency,
+                               extra_lines=extra_lines, award_amount=award)
+    if extras_error:
+        st.error(extras_error)
+    rows = []
+    for line in costs["lines"]:
+        rows.append({"line": line["label"],
+                     "amount": ("blocked" if line["amount"] is None
+                                else f"{line['amount']:,.2f}"),
+                     "how": line["formula"] or line["note"]})
+    st.dataframe(rows, use_container_width=True, hide_index=True)
+    st.markdown(
+        card("Total cost to apply",
+             "blocked" if costs["total"] is None
+             else f"{costs['total']:,.2f} {currency}".strip(),
+             costs["total_formula"] if costs["total"] is None
+             else (costs["share_formula"] or "the sum of the lines above"),
+             "warn" if costs["total"] is None else "neutral"),
+        unsafe_allow_html=True,
+    )
+    if costs.get("win_only_total"):
+        st.caption(f"Only if you win: {costs['win_only_total']:,.2f} {currency} "
+                   f"({costs['win_only_formula']}), taken off the winning outcome and "
+                   f"never added to the cost to apply.")
+    for line in costs["blocked"]:
+        st.caption(f"{line['label']} is blocked: {line['note']}.")
+
+    st.markdown("**Three outcomes, and what they are worth**")
+    scores = (bundle.get("scores") or {}).get(pid) or {}
+    if not scores:
+        scores = {"gate": "NOT_ASSESSED", "c_gen": 0.0, "c_leg": 0.0}
+    with st.expander("How the default probabilities are built, and how to change them",
+                     expanded=False):
+        st.caption(
+            "These are the tool's own starting constants, not measured win rates. They "
+            "only build the starting point below; every probability is yours to "
+            "overwrite, and changing a constant changes nothing you have already set."
+        )
+        constant_columns = st.columns(4)
+        constants = {}
+        for column, key in zip(constant_columns, SCENARIOS.DEFAULT_CONSTANTS):
+            constants[key] = column.number_input(
+                SCENARIOS.CONSTANT_LABELS[key] + " (%)", min_value=0.0, max_value=100.0,
+                value=round(float(SCENARIOS.DEFAULT_CONSTANTS[key]) * 100.0, 1),
+                step=1.0, key=f"fp_const_{pid}_{key}")
+    defaults = SCENARIOS.default_probabilities(str(scores.get("gate", "NOT_ASSESSED")),
+                                              float(scores.get("c_gen", 0.0) or 0.0),
+                                              float(scores.get("c_leg", 0.0) or 0.0),
+                                              constants=constants)
+    st.caption("Starting point from this run's own scores: " + defaults["formula"])
+    st.caption(defaults["basis"])
+
+    probability_inputs = {}
+    columns = st.columns(3)
+    for column, spec in zip(columns, SCENARIOS.OUTCOMES):
+        probability_inputs[spec["key"]] = column.number_input(
+            f"{spec['label']} (%)", min_value=0.0, max_value=100.0,
+            value=round(float(defaults[spec["key"]]) * 100.0, 1), step=1.0,
+            key=f"fp_prob_{pid}_{spec['key']}")
+    forecast = FOUNDER_PATH.forecast(
+        programme, scores, award_amount=award, cost_total=costs["total"],
+        probabilities={key: float(value) / 100.0
+                      for key, value in probability_inputs.items()},
+        snapshot=snapshot, currency=currency,
+        compliance_cost=costs.get("win_only_total"), constants=constants)
+
+    if not forecast["probabilities_ok"]:
+        st.warning(
+            f"Your probabilities sum to {forecast['probabilities_sum']}. The expected "
+            "value below is computed from them as they stand, so it is only as meaningful "
+            "as that total."
+        )
+    cards = st.columns(3)
+    for column, outcome in zip(cards, forecast["outcomes"]):
+        value = ("blocked" if outcome["value"] is None
+                 else f"{outcome['value']:,.2f} {currency}".strip())
+        column.markdown(
+            card(f"{outcome['probability']:.0%} - {outcome['label']}", value,
+                 outcome["formula"] or outcome["note"],
+                 "ok" if (outcome["value"] or 0) > 0 else "warn"),
+            unsafe_allow_html=True)
+    st.markdown(
+        card("Expected value",
+             "blocked" if forecast["expected_value"] is None
+             else f"{forecast['expected_value']:,.2f} {currency}".strip(),
+             forecast["expected_formula"] or "needs the award and the cost total",
+             "ok" if (forecast["expected_value"] or 0) > 0 else "bad"),
+        unsafe_allow_html=True,
+    )
+    if forecast.get("low_probability_warning"):
+        st.warning(forecast["low_probability_warning"])
+
+    show_advice = st.toggle(
+        "Show a go / no-go suggestion built from my numbers",
+        value=False, key=f"fp_advice_on_{pid}")
+    if show_advice:
+        floor = st.number_input(
+            "The lowest chance you would still apply at (%)", min_value=0.0,
+            max_value=100.0, value=round(
+                float(SCENARIOS.LOW_PROBABILITY_FLOOR) * 100.0, 1),
+            step=1.0, key=f"fp_advice_floor_{pid}")
+        advice = FOUNDER_PATH.go_no_go(forecast, str(scores.get("gate", "NOT_ASSESSED")),
+                                       probability_floor=float(floor) / 100.0,
+                                       currency=currency)
+        st.markdown("**What the three checks said**")
+        advice_columns = st.columns(3)
+        for column, check in zip(advice_columns, advice["checks"]):
+            mark = {True: "yes", False: "no", None: "not settled"}[check["ok"]]
+            column.markdown(
+                card(check["name"], mark, check["said"],
+                     "ok" if check["ok"] is True else
+                     ("bad" if check["ok"] is False else "warn")),
+                unsafe_allow_html=True)
+        st.markdown(advice["line"])
+        st.caption(advice["basis"])
+        st.caption("Nothing here is unlocked by this suggestion: the checkpoint is still "
+                   "the only thing that unlocks a verdict, a drill or an export.")
+
+    defect = forecast.get("defect")
+    if defect:
+        st.markdown(
+            chip("THE DEFECT THAT WOULD SINK IT", "bad")
+            + f" **{html.escape(defect['row_id'])}** `[{html.escape(defect['quote_id'])}]` "
+            + html.escape(defect["kind"]), unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="af-quote">[{html.escape(defect["quote_id"])}] '
+            f"{html.escape(defect['quote'])}</div>", unsafe_allow_html=True)
+        st.caption(f"{defect['reason']} - fix this before you spend the hours.")
+    else:
+        st.caption("No blocking defect was found in this audit, so the rejection case "
+                   "is about the field, not about the rulebook.")
+    for outcome in forecast["outcomes"]:
+        if outcome["status"] == "blocked":
+            st.caption(f"{outcome['label']} is blocked: needs "
+                       + ", ".join(outcome["missing"]) + ".")
+
+    _gated_write_button(
+        label="Write the cost and outcomes to runs/", key=f"fp_odds_write_{pid}",
+        build=lambda: FOUNDER_PATH.export_forecast(
+            pipeline.g(state, "checkpoint"), forecast,
+            Path("runs") / _run_id(state) / f"{pid}_outcomes.md",
+            str(pipeline.g(programme, "name", default=""))),
+    )
+
+
+# --------------------------------------------------------------------------- #
 # 5. gated tabs
+
 # --------------------------------------------------------------------------- #
 SCENARIO_KEYS = ("now", "blockers_resolved", "best_case")
 
@@ -1193,6 +2323,11 @@ def main() -> None:
     if st.session_state.get("af_note"):
         st.caption(st.session_state["af_note"])
 
+    st.divider()
+    founder_path_section(res, fixtures, profile_dict, force_fallback)
+
+    st.divider()
+    st.markdown("### Audit")
     pipeline_stepper(res)
     status_strip(res)
     scorecard(res)
@@ -1206,6 +2341,9 @@ def main() -> None:
     st.divider()
     st.subheader("Human checkpoint")
     locked = checkpoint_panel(res)
+
+    st.divider()
+    followup_panel(res)
 
     st.divider()
     prefix = "LOCKED - " if locked else ""

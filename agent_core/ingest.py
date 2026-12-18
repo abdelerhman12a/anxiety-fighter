@@ -15,6 +15,12 @@ _ABBREV = [
     "Ref.", "p.", "pp.", "vol.", "cf.", "al.",
 ]
 
+#: The same abbreviations as a matcher that only fires at the start of a token.
+_ABBREV_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    + "|".join(re.escape(a) for a in sorted(_ABBREV, key=len, reverse=True))
+    + r")")
+
 # A numbered clause head such as "1.4." or "3." that must not be split after.
 _CLAUSE_HEAD = re.compile(r"(?<!\S)(\d+(?:\.\d+)*\.)(?=\s)")
 
@@ -32,9 +38,17 @@ def split_sentences(text: str) -> List[str]:
     """Split prose into sentences while keeping abbreviations and clause numbers intact."""
     if not text:
         return []
-    work = text
-    for i, abbr in enumerate(_ABBREV):
-        work = work.replace(abbr, f"\x00{i}\x00")
+    # An abbreviation only counts as one when it starts a token: "p. 12" is an
+    # abbreviation, but the "p." at the end of "bootcamp." is the end of a word, and
+    # protecting it there merged two sentences (and so two [R-xx] rules) into one.
+    stashed_abbreviations: List[str] = []
+
+    def _stash_abbr(match: "re.Match[str]") -> str:
+        stashed_abbreviations.append(match.group(0))
+        return f"\x00{len(stashed_abbreviations) - 1}\x00"
+
+    work = _ABBREV_RE.sub(_stash_abbr, text)
+
     # Protect numbered clause heads ("1.4.") the same way.
     heads: List[str] = []
 
@@ -50,7 +64,7 @@ def split_sentences(text: str) -> List[str]:
         if part is None:
             continue
         piece = part
-        for i, abbr in enumerate(_ABBREV):
+        for i, abbr in enumerate(stashed_abbreviations):
             piece = piece.replace(f"\x00{i}\x00", abbr)
         for i, head in enumerate(heads):
             piece = piece.replace(f"\x01{i}\x01", head)

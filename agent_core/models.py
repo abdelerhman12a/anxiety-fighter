@@ -303,6 +303,49 @@ class CheckpointState:
 
 
 @dataclass
+class FollowUp:
+    """One line of the follow-up tracker: what went out, what is next, what came back.
+
+    Dates are ISO calendar dates (`YYYY-MM-DD`) or empty strings; `followup.py`
+    validates them on the way in. Nothing here sends or schedules anything.
+    """
+
+    entry_id: str
+    programme_id: str
+    programme_name: str = ""
+    submitted_at: str = ""
+    submitted_to: str = ""
+    next_action: str = ""
+    next_action_due: str = ""
+    feedback: str = ""
+    created_at_utc: Optional[datetime] = None
+    updated_at_utc: Optional[datetime] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"entry_id": self.entry_id, "programme_id": self.programme_id,
+                "programme_name": self.programme_name,
+                "submitted_at": self.submitted_at, "submitted_to": self.submitted_to,
+                "next_action": self.next_action,
+                "next_action_due": self.next_action_due,
+                "feedback": self.feedback,
+                "created_at_utc": _iso(self.created_at_utc),
+                "updated_at_utc": _iso(self.updated_at_utc)}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "FollowUp":
+        return cls(entry_id=str(d.get("entry_id", "")),
+                   programme_id=str(d.get("programme_id", "")),
+                   programme_name=str(d.get("programme_name", "")),
+                   submitted_at=str(d.get("submitted_at", "")),
+                   submitted_to=str(d.get("submitted_to", "")),
+                   next_action=str(d.get("next_action", "")),
+                   next_action_due=str(d.get("next_action_due", "")),
+                   feedback=str(d.get("feedback", "")),
+                   created_at_utc=_dt(d.get("created_at_utc")),
+                   updated_at_utc=_dt(d.get("updated_at_utc")))
+
+
+@dataclass
 class AuditRecord:
     ts_utc: datetime
     event: str
@@ -327,6 +370,11 @@ class SessionState:
     checkpoint: CheckpointState = field(default_factory=CheckpointState)
     audit: List[AuditRecord] = field(default_factory=list)
     fallback_tier: int = 1
+    #: The founder path's own records: the follow-up tracker, and the answers the
+    #: founder typed into the business-model interview. Both are optional, so a
+    #: state.json written before this layer existed still loads.
+    followups: List[FollowUp] = field(default_factory=list)
+    founder_path: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {"run_id": self.run_id, "profile": self.profile.to_dict(),
@@ -334,7 +382,9 @@ class SessionState:
                 "scores": dict(self.scores),
                 "checkpoint": self.checkpoint.to_dict(),
                 "audit": [a.to_dict() for a in self.audit],
-                "fallback_tier": int(self.fallback_tier)}
+                "fallback_tier": int(self.fallback_tier),
+                "followups": [f.to_dict() for f in self.followups],
+                "founder_path": dict(self.founder_path)}
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "SessionState":
@@ -344,7 +394,9 @@ class SessionState:
                    scores=dict(d.get("scores", {})),
                    checkpoint=CheckpointState.from_dict(d.get("checkpoint", {})),
                    audit=[AuditRecord.from_dict(a) for a in d.get("audit", [])],
-                   fallback_tier=int(d.get("fallback_tier", 1)))
+                   fallback_tier=int(d.get("fallback_tier", 1)),
+                   followups=[FollowUp.from_dict(f) for f in d.get("followups", [])],
+                   founder_path=dict(d.get("founder_path", {})))
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"),

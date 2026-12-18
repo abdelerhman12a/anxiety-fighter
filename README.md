@@ -49,11 +49,21 @@ actionable until a named person reviews the risky rows and signs.
         +-----------------------------------------------------------------+
 ```
 
+Above that core sits the **founder path**: a ranked shortlist across several
+rulebooks, a fund brief, a budget plan, a guided business-model interview with the
+arithmetic that follows from it (margin, break-even, projection, the fund's bars
+beside the founder's numbers), pasteable use cases with an arithmetic best case, and
+a follow-up tracker, plus what applying costs itemised against the three outcomes with
+the founder's own probabilities and the expected value, and a re-read of the funder's
+own page that names any `[R-xx]` that moved and what it does to the scores. It reads the
+same core and adds no verdict of its own; every file it writes goes through the same
+checkpoint. See [FOUNDER_PATH.md](FOUNDER_PATH.md).
+
 Three surfaces sit on that core and never duplicate it:
 
 | Surface | File | Role |
 | --- | --- | --- |
-| Judge-facing panel | `ui/app.py` | one screen: status strip, 5 scorecard cards, citation audit, the lock, gated tabs |
+| Judge-facing panel | `ui/app.py` | one screen: founder path, then status strip, 5 scorecard cards, citation audit, the lock, gated tabs |
 | Bot surface | `openbot_adapter/tools.py` | exactly 3 tools; no checkpoint, no audit, no export |
 | Offline proof | `demo_replay.py` | `python -m demo_replay`: all 4 fixtures, no keys, re-verifies every quote, exports an audit report |
 
@@ -112,7 +122,9 @@ pip install -r requirements.txt          # streamlit, pydantic, requests, tzdata
 
 streamlit run ui/app.py                  # the panel
 python -m demo_replay                    # all 4 fixtures, offline
-pytest -v                                # the core suite + the integration suite
+pytest -q                                # 238 tests: core, integration, founder path
+pytest -q tests/test_founder_path.py     # just the founder path (62 tests)
+pytest -q tests/test_economics.py        # the founder-path arithmetic (31 tests)
 ```
 
 No API key is required for any of the three. Each fixture ships its own recorded
