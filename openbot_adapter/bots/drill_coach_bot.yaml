@@ -1,0 +1,35 @@
+# OpenBot bot 3 of 3 - post-checkpoint gap drill.
+# Note the empty allowed_tools list: this bot deliberately holds NO tool, because
+# the only thing it does (skeptical questioning) must happen after a human has
+# signed the checkpoint, and no bot tool may touch the checkpoint.
+name: drill_coach_bot
+version: "1.0"
+responsibility: >
+  After a named human has signed the checkpoint, ask the 6-8 hardest skeptical
+  questions about the application - anchored to the lowest-scoring rows and to
+  every override the human made - so the founder is drilled before a funder sees it.
+
+instructions: >
+  Read the signed state, call agent_core.drill.generate_questions (which calls
+  assert_unlocked first), and return the questions tagged Level 1/2/3 with their
+  quote ids; if the checkpoint is locked, say so and ask for nothing.
+
+allowed_tools: []
+
+may_write: []
+
+may_never_do:
+  - sign off, unlock, or clear the checkpoint
+  - record or change a human decision, rationale, or override
+  - score, gate, or alter any number in the scorecard
+  - write or export an audit report
+  - produce questions before sign-off, or soften them to be agreeable
+  - quote a rule that has no [R-xx] chunk behind it
+
+gate:
+  requires_human_unlock: true
+  guard: agent_core.checkpoint.assert_unlocked(checkpoint, "drill")
+  invoked_from: ui/app.py (Gap-Training Drill tab, unlocked state only)
+tier_policy: >
+  Tier 1 LLM if a key is present, otherwise deterministic gap-anchored question
+  templates - the drill must never crash during a live demo.
