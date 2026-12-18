@@ -48,6 +48,11 @@ BUDGET = None
 BUSINESS = None
 FOLLOWUP = None
 FOUNDER_PATH_ERROR: str | None = None
+#: True when the layer is only unavailable because this process is older than the files
+#: on disk (a Streamlit rerun reloads this script but keeps imported modules in memory).
+#: That is a stale process, not a defect: the layer is hidden quietly and comes back on
+#: the next restart, with nothing on the page for a visitor to see.
+FOUNDER_PATH_STALE = False
 try:
     from agent_core import founder_path as FOUNDER_PATH
     from agent_core import economics as ECONOMICS
@@ -57,6 +62,14 @@ try:
     from agent_core import budget as BUDGET
     from agent_core import business_model as BUSINESS
     from agent_core import followup as FOLLOWUP
+except AttributeError as exc:
+    # A core symbol the new modules expect is missing from the in-memory core: the
+    # process started before these files existed. Hide the layer, say nothing, and
+    # leave every founder-path symbol unbound so nothing half-loaded is used.
+    FOUNDER_PATH = ECONOMICS = COSTS = SCENARIOS = None
+    BRIEF = BUDGET = BUSINESS = FOLLOWUP = None
+    FOUNDER_PATH_STALE = True
+    FOUNDER_PATH_ERROR = f"{type(exc).__name__}: {exc}"
 except Exception as exc:  # pragma: no cover - only if the layer is incomplete
     FOUNDER_PATH_ERROR = f"{type(exc).__name__}: {exc}"
 
@@ -1471,6 +1484,8 @@ def business_model_panel(bundle: dict, pid: str, res: dict) -> None:
 def founder_path_section(res: dict, fixtures: list, profile_dict: dict,
                          force_fallback: bool) -> None:
     """Everything a founder needs before applying, above the audit."""
+    if FOUNDER_PATH is None and FOUNDER_PATH_STALE:
+        return
     st.subheader("Founder path")
     if FOUNDER_PATH is None:
         st.warning(
@@ -1511,6 +1526,8 @@ def founder_path_section(res: dict, fixtures: list, profile_dict: dict,
 
 def followup_panel(res: dict) -> None:
     """The tracker that runs after the audit. Local state only: no email, no accounts."""
+    if FOLLOWUP is None and FOUNDER_PATH_STALE:
+        return
     state = res.get("state")
     st.subheader("Follow-up")
     st.caption(
@@ -2323,8 +2340,9 @@ def main() -> None:
     if st.session_state.get("af_note"):
         st.caption(st.session_state["af_note"])
 
-    st.divider()
-    founder_path_section(res, fixtures, profile_dict, force_fallback)
+    if FOUNDER_PATH is not None or not FOUNDER_PATH_STALE:
+        st.divider()
+        founder_path_section(res, fixtures, profile_dict, force_fallback)
 
     st.divider()
     st.markdown("### Audit")
@@ -2342,8 +2360,9 @@ def main() -> None:
     st.subheader("Human checkpoint")
     locked = checkpoint_panel(res)
 
-    st.divider()
-    followup_panel(res)
+    if FOLLOWUP is not None or not FOUNDER_PATH_STALE:
+        st.divider()
+        followup_panel(res)
 
     st.divider()
     prefix = "LOCKED - " if locked else ""
